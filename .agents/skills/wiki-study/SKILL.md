@@ -5,7 +5,7 @@ triggers: ["복습", "오늘 복습", "wiki study", "내재화 복습", "복습 
 ---
 # wiki-study
 
-`my-llm-wiki`의 **내재화 트랙(Active Study)** 토픽을 1분 1문항 인출 연습으로 소화하고, 3단계 검증을 거쳐 `origin: mine`·`mastered`로 승격하는 표준 절차다. 규칙 정본은 `_wiki/_schema.md` §0-3·§6·§9에 있다.
+`my-llm-wiki`의 **내재화 트랙(Active Study)** 토픽을 1분 1문항 인출 연습으로 소화하고, 3단계 검증을 거쳐 `origin: mine`·`mastered`로 승격하는 표준 절차다. 규칙 정본은 `_wiki/_schema.md` §0-3·§6·§8에 있다.
 
 ## 0. 빠른 분기 (`복습 목록` / `내재화 등록`)
 
@@ -46,8 +46,8 @@ triggers: ["복습", "오늘 복습", "wiki study", "내재화 복습", "복습 
 - **`Stage 2` 통과**:
   - `python3 -I -B _tools/study_tracker.py pass <topic>` 실행 (`study_stage: 3`, `next_review: +21d`).
 - **`Stage 3` 통과 (또는 실전 적용 조기 졸업)**:
-  1. **`## 내 판단` 직접 기록**: Topic의 `## 핵심 요약` 바로 다음(없으면 생성)에 `## 내 판단` 절을 두고 사용자 답변·판단 문장을 날짜와 함께 기록한다(**절대 LLM의 분석·윤문·요약을 섞지 않는다**). 사용자가 원할 경우 오늘 일간노트(`raw/`)에도 받아 적고 `재현: [[topic-...]]` 및 `> 출처: [[YYYY-MM-DD]]`를 병기한다.
-  2. **`origin` 선택 표기**: `origin` 필드를 쓰는 토픽이고 일간노트 받아쓰기까지 병행한 경우에만 `origin: mine`으로 올린다(일간노트 미작성 시 생략 가능).
+  1. **`## 내 판단` 직접 기록**: Topic의 `## 핵심 요약` 바로 다음(없으면 생성)에 `## 내 판단` 절을 두고 사용자 답변·판단 문장을 날짜와 함께 기록한다(**절대 LLM의 분석·윤문·요약을 섞지 않는다**). 사용자가 원할 경우 `raw/` 원본 메모에도 받아 적고 `재현: [[topic-...]]` 및 `> 출처: [[메모 파일명]]`를 병기한다.
+  2. **`origin` 선택 표기**: `origin` 필드를 쓰는 토픽이고 `raw/` 원본 메모 받아쓰기까지 병행한 경우에만 `origin: mine`으로 올린다(원본 메모 미작성 시 생략 가능).
   3. **트래커 전이**: `python3 -I -B _tools/study_tracker.py pass <topic>` 실행 (`study_stage: mastered`, `next_review: +90d`, WIP 슬롯 반환).
 - **`mastered` 통과**:
   - 일반 통과: `python3 -I -B _tools/study_tracker.py pass <topic>` 실행 (`next_review: +180d`).
@@ -66,5 +66,5 @@ triggers: ["복습", "오늘 복습", "wiki study", "내재화 복습", "복습 
 ## 하지 않는 것
 
 - 한 번에 여러 문항을 쏟아내지 않는다(항상 1분 1문항).
-- `## 내 판단`이나 일간노트에 LLM이 지어낸 판단·분석을 섞어 적지 않는다.
+- `## 내 판단`이나 `raw/` 메모에 LLM이 지어낸 판단·분석을 섞어 적지 않는다.
 - `## 내 판단` 없이 `origin: mine`으로 올리지 않는다.

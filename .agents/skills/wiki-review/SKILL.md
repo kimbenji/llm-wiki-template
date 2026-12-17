@@ -5,7 +5,7 @@ triggers: ["월간 정리", "월간 리뷰", "정리 팩", "wiki review"]
 ---
 # wiki-review
 
-금요일 15분 주간 리뷰를 대체하는 **월 1회 위키 정리(Monthly Cleanup)** 절차다. 리듬과 지표는 `_wiki/_schema.md` §9, Digest·컴팩션 세부는 `.agents/skills/wiki-lint/SKILL.md` 절차 B·D를 따른다.
+**월 1회 위키 정리(Monthly Cleanup)** 절차다. 리듬과 지표는 `_wiki/_schema.md` §8, Digest·컴팩션 세부는 `.agents/skills/wiki-lint/SKILL.md` 절차 B·D를 따른다.
 
 ## 시작
 

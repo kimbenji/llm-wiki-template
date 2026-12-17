@@ -27,7 +27,7 @@ llm-wiki의 `_wiki/`는 Karpathy의 LLM Wiki 개념을 적용하는 지식 축�
 | Wiki | `_wiki/` 아래 MOC, Topic, Digest, Index, Session Log | LLM이 생성/수정/정리 |
 | Schema | `_wiki/_schema.md`와 루트 `AGENTS.md` | 사람이 기준을 정하고 LLM이 따름 |
 
-원본(Raw sources) 계층은 쓴 주체에 따라 위의 사람 원본·외부 원문·LLM 근거 세 갈래로 나눈다(2026-10-25). 근거로 세는 방식은 §6, PARA별 관계는 §7-1에 있다.
+원본(Raw sources) 계층은 쓴 주체에 따라 위의 사람 원본·외부 원문·LLM 근거 세 갈래로 나눈다. 근거로 세는 방식은 §6, 계층별 관계는 §7-1에 있다.
 
 ### 0-2. 기본 동작
 
@@ -165,7 +165,7 @@ LLM 근거 폴더 `_sources-llm/`는 `_wiki/` 안이 아니라 vault 최상위�
 
 **저장 위치와 우선순위:**
 - 질답 요약은 `_sources-llm/`에 만든다. 이 노트는 추적용이며 독립 근거(`H`/`X`)로 세지 않는다(§6).
-- 기존 Topic에 흡수하는 것을 우선한다(8:2 흡수 우선 법칙, `topic-mobile-llm-wiki` §5).
+- 기존 Topic에 흡수하는 것을 우선한다(8:2 흡수 우선 법칙).
 
 **신뢰도 사전 검사 및 사용자 확인 형식 (2026-12-05 경량화):**
 위키 반영을 제안하기 전에 §6 기준으로 **예상 `reliability`(A~D)와 기존 Topic 등급 하락 여부**를 먼저 판정한다(`## 내 판단`에 추가되는 사용자 판단은 사실 출처가 아니므로 감점 제외).
@@ -180,12 +180,12 @@ LLM 근거 폴더 `_sources-llm/`는 `_wiki/` 안이 아니라 vault 최상위�
 3. 저장하지 않음
 ```
 
-사용자가 `1`/`2`를 선택하면 `.agents/skills/wiki-lint/SKILL.md` 절차 B로 반영한다. 사용자가 판단 한 줄을 함께 주면 Topic의 `## 내 판단`에 날짜와 함께 직접 기록한다(원할 경우 일간노트 `6. 일간노트/YYYY-MM/YYYY-MM-DD.md` 병기). 내재화 트랙 등록을 선택할 때만 `study_tracker.py enqueue <topic>`을 실행한다.
+사용자가 `1`/`2`를 선택하면 `.agents/skills/wiki-lint/SKILL.md` 절차 B로 반영한다. 사용자가 판단 한 줄을 함께 주면 Topic의 `## 내 판단`에 날짜와 함께 직접 기록한다(원할 경우 `raw/` 원본 메모 병기). 내재화 트랙 등록을 선택할 때만 `study_tracker.py enqueue <topic>`을 실행한다.
 
 ### 3-4. Lint (위키 건강 점검)
 
 **점검 주기 (Cadence):**
-- **평상시 비침습 복습 넛지 & 1분 인출**: 세션 시작 hook `--quick`이 기한 도래 복습이 있을 때 `[복습 대기]` 1줄을 알린다(15~19시 몰입 시간은 `--no-nudge`로 생략). `"복습"` 요청 시 `wiki-study` 스킬로 1분 1문항 인출 복습을 진행한다.
+- **평상시 비침습 복습 넛지 & 1분 인출**: 세션 시작 hook `--quick`이 기한 도래 복습이 있을 때 `[복습 대기]` 1줄을 알린다(`_tools/wiki_config.json`의 `focus_hours` 몰입 시간대는 `--no-nudge`로 생략). `"복습"` 요청 시 `wiki-study` 스킬로 1분 1문항 인출 복습을 진행한다.
 - **월 1회 정리 (`wiki-review`)**: 월말 또는 `"월간 정리"` 요청 시 ① 누락 Digest 생성 및 30일 초과 세션 로그 컴팩션(절차 D), ② `root_leak`·미소화 `_sources-llm/` 정리(1/2/3), ③ `study_tracker.py status` WIP 슬롯 점검을 실행한다.
 - **분기 정기 점검 (분기 말)**: 90일 이상 노후 토픽(`stale`) 재검토.
 - **수동 트리거:** `"위키 점검해줘"`, `"lint"`, `"정리 상태 확인"`.
@@ -256,7 +256,7 @@ LLM 근거 폴더 `_sources-llm/`는 `_wiki/` 안이 아니라 vault 최상위�
 - 위키 페이지의 내용을 **삭제하지 않는다**
 - 컴팩션은 삭제가 아니라 **압축 + 분리**이다
 - 원본 소스 경로(출처)는 절대 제거하지 않는다
-- vault는 git으로 추적하지 않는다. Obsidian Sync와 충돌해 동기화 문제를 일으킬 수 있다(2026-09-22 결정). LLM은 편집 전 스크래치패드 백업으로 되돌림 수단을 확보하고, 사람은 Obsidian 파일 복구 기능을 쓴다. Claude 도구 편집은 `pre-write` hook이 `_tools/.backups/`에 자동 백업한다(세션당 파일별 1회, 7일 보관)
+- 이 볼트는 Obsidian Sync 대신 Git 기반 자동 동기화와 `pre_commit_guard.py`로 이력과 되돌림을 관리한다. 편집 전 `pre-write` 훅이 `_tools/.backups/`에 자동 백업한다(세션당 파일별 1회, 7일 보관).
 
 ---
 
@@ -306,7 +306,7 @@ next_review: "YYYY-MM-DD"      # 선택. study_stage 1~3 및 mastered일 때 다
 covers: ["YYYY-MM"]            # Digest 선택
 contested: true                # 선택. 상충 주장 병기 시
 superseded-by: "[[topic-…]]"   # 선택. 대체된 스텁 토픽
-# 레거시 호환(신규 토픽 필수 아님, 기존 152건 점진 유지):
+# 레거시 호환(선택):
 # confidence: high | medium | low
 # origin: borrowed | mixed | mine
 ---
@@ -321,16 +321,16 @@ superseded-by: "[[topic-…]]"   # 선택. 대체된 스텁 토픽
   - **W 위키 파생**: `_wiki/` 페이지
   - **D 서술형**: 링크 없는 로컬·맥락 서술
 - `sources`: 이 페이지에 기여한 원본. **비우지 않는다.** 질답은 `_sources-llm/` 노트로 연결한다.
-- `confidence` · `origin` **(레거시/선택)**: 기존 토픽 152건에 남아 있는 값은 하위 호환을 위해 일괄 삭제하지 않고 점진 정리한다. `origin: mine`을 표기할 때는 `## 내 판단` 절이 비어 있지 않아야 한다(`origin_mismatch`).
+- `confidence` · `origin` **(레거시/선택)**: 하위 호환용 선택 필드다. `origin: mine`을 표기할 때는 `## 내 판단` 절이 비어 있지 않아야 한다(`origin_mismatch`).
 - `covers`: Digest 선택. 한 Digest가 여러 달을 덮을 때 `["YYYY-MM", …]`로 모두 적는다.
 - `contested` / `superseded-by`: §3-1 "모순 시 양쪽 병기"와 §4-3 "삭제 금지"를 검색 가능한 필드로 만든 것이다.
 - `verified`: 출처 대조를 실제로 수행한 날만 적는다.
-- `reliability`: 내용 신뢰성 등급. 본문 사실 문장을 출처 원문과 대조해 매긴다(2026-10-29 결정, 이력은 `_workspace/reliability-audit/_decisions.md`).
+- `reliability`: 내용 신뢰성 등급. 본문 사실 문장을 출처 원문과 대조해 매긴다.
   - 출처 등급: A 1차 출처(공식 문서·표준·법령·심사 논문), B 신뢰 기관·전문 매체, C 2차 출처 여러 곳의 교차 확인, D 단일 출처.
   - 토픽 등급은 확인된 문장이 기대는 출처 중 가장 약한 등급이다(`## 내 판단`에 추가되는 사용자 판단은 사실 출처가 아니므로 감점 대상에서 제외한다). 출처와 어긋난 문장이 남아 있으면 D다. 개인 자기모델 토픽은 `self`이며 외부 대조를 하지 않는다. 회사가 주제인 토픽은 `secret`이며 감사·외부 전송 대상에서 빠지고, 다른 Topic이 근거로 쓸 때는 D로 친다. 보도에 의존하는 주제는 C가 상한이다.
   - 확인하지 못한 주장은 `## 미확인 주장` 절에만 두고 그 항목 수를 `unverified`에 적는다. 미확인 주장과 출처와 어긋난 문장이 합쳐 사실 문장의 20% 이상이거나 `## 핵심 요약`에 어긋난 문장이 있으면 1차 출처 기준으로 토픽을 다시 쓴다. 다시 써도 20%를 넘으면 원래 확인할 수 없는 주장을 지운다.
   - 재인용 금지: `## 미확인 주장`의 내용은 다른 Topic·질답 요약의 근거로 쓰지 않는다. 위키 페이지(W)를 근거로 둔 Topic은 그 페이지의 `reliability`보다 높게 매기지 않는다.
-  - 정정 이력은 감사 보고서(`_workspace/reliability-audit/topic-*.md`)에 두고, 등급 보기는 `[[reliability.base]]`가 보여준다. 재감사 절차는 `.agents/skills/reliability-recheck/SKILL.md`가 정본이다.
+  - 정정 이력은 필요 시 감사 보고서(`_workspace/audit/`)에 두고, 등급 보기는 `[[reliability.base]]`가 보여준다.
   - lint: `reliability` 없음(`no_reliability`), 근거 위키 페이지보다 높은 등급(`reliability_over_wiki`), `## 미확인 주장` 불일치(`unverified_inline`, `unverified_count`)는 `WARNING`으로, `verified` 없음·180일 초과(`reliability_stale`)는 `INFO`로 알린다.
 - `study_stage` / `next_review`: 내재화 트랙 토픽(§0-4)에만 두는 선택 필드다(참고서 기본값은 미지정).
   - `study_stage`: `1` | `2` | `3` | `mastered` | `archived`. `next_review`: `study_stage` `1`~`3` 및 `mastered`일 때 `"YYYY-MM-DD"`, `archived`면 제거.
@@ -353,64 +353,32 @@ superseded-by: "[[topic-…]]"   # 선택. 대체된 스텁 토픽
 
 ### 7-2. 태그 체계
 
-페이지 유형 식별은 2026-09-22부터 frontmatter `type`(§6)이 맡는다. `위키`·`위키/MOC`·`위키/Topic`·`위키/Digest` 태그는 Obsidian 필터용 선택 태그이며 lint 대상이 아니다. 이미 붙어 있는 태그는 유지하고, 주제 태그는 `topic-tag-system`의 6패싯을 따른다.
+페이지 유형 식별은 frontmatter `type`(§6)이 맡는다. `위키`·`위키/MOC`·`위키/Topic`·`위키/Digest` 태그는 Obsidian 필터용 선택 태그이며 lint 대상이 아니다. 이미 붙어 있는 태그는 유지하고, 주제 태그는 일관된 계층형 태그 체계를 따른다.
 
 ### 7-3. CODE 시스템
 
-- **Collect** → LLM 대화·조사 근거는 `_sources-llm/`에, 사람 메모는 `5. Quicks/`·일간노트에, 외부 글은 `Clippings/`에 모은다
-- **Organize** → PARA 그대로. 월간 정리에서 사람이 옮길 곳을 정한다
+- **Collect** → LLM 대화·조사 근거는 `_sources-llm/`에, 사람 메모는 `raw/`에, 외부 클리핑은 `raw/clippings/`에 모은다
+- **Organize** → `raw/` 내부 구조는 사용자 자유로 정리한다
 - **Distill** → 신뢰도 게이트(`reliability: C` 이상)를 통과한 지식을 `_wiki/`에 컴파일하고, 사용자 판단은 Topic `## 내 판단`에 직접 기록한다
 - **Express** → `wiki-study` 인출 복습과 실전 적용이 소화의 흔적이다(§0-3·§0-4)
 
 ---
 
-## 8. 파일럿 이력 (2026-04 초기 계획)
+## 8. 운영 리듬과 지표
 
-> 초기 계획 기록으로 보존한다. 현재 페이지 목록은 [[_index]], 점검 결과는 최신 Digest(`digest-2026-09`)를 본다. 계획한 Topic 중 `topic-ai-학습.md`는 만들지 않았고, 해당 소스(딥러닝 로드맵 등)는 `topic-llm-trends`에 흡수되었다.
+일상에서는 필요할 때 1분 인출 복습만 능동으로 돌리고, 정기 정리는 월 1회만 수행한다. 나머지는 LLM과 결정적 도구(`wiki_lint.py`·`study_tracker.py`·hook)가 맡는다.
 
-초기 적용 대상: **AI/LLM 도메인** (24+ 소스 파일)
-
-### 생성할 위키 페이지 (초기)
-
-**MOC:**
-- `moc-ai-llm.md` — AI/LLM 전체 지식 지도
-
-**Topic (예상 5~7개):**
-- `topic-claude-code.md` — Claude Code 운용 지식
-- `topic-prompt-engineering.md` — 프롬프트 설계 기법
-- `topic-rag-context.md` — RAG + Context Engineering
-- `topic-ai-agent.md` — AI 에이전트 아키텍처
-- `topic-llm-trends.md` — LLM 산업 동향
-- `topic-ai-학습.md` — AI 학습 로드맵
-
-### 성공 기준
-
-2026-04 파일럿 기준. 측정 기록 없음. 현행 지표는 §9.
-
-| 기준 | 측정 방법 |
-|------|----------|
-| 위키에서 답을 찾을 수 있는가 | Query 테스트 5회 중 4회 이상 유용한 답변 |
-| 교차참조가 새 발견을 주는가 | "이런 연결은 몰랐다" 경험 1회 이상 |
-| 유지보수 부담이 낮은가 | Ingest에 5분 이상 걸리지 않음 |
-| 사람 원본을 보호하는가 | 사람 폴더의 LLM 신규 파일 0(당시 금요일 팩 `raw_write`), 사람 노트 안 LLM 글은 표시 구역에만 |
-
----
-
-## 9. 운영 리듬과 지표 (rev.2, 2026-12-04 · 2026-12-05 단순화)
-
-금요일 15분 주간 리뷰는 폐지한다. 일상에서는 필요할 때 1분 인출 복습만 능동으로 돌리고, 정기 정리는 월 1회만 수행한다. 나머지는 LLM과 결정적 도구(`wiki_lint.py`·`study_tracker.py`·hook)가 맡는다.
-
-### 9-1. 리듬
+### 8-1. 리듬
 
 | 언제 | 누가 | 무엇을 |
 |---|---|---|
-| 평상시 (세션 시작, 15~19시 제외) | hook (`--quick`) | 기한 도래 복습이 있으면 `[복습 대기]` 1줄로 비침습 넛지. 몰입 시간(15~19시)은 `--no-nudge`로 `[할 일]`·`[복습 대기]` 모두 생략 |
-| 능동 1분 복습 (`"복습"` / `"오늘 복습"`) | 사람이 답하고 LLM이 기록 | `wiki-study` 스킬로 기한 도래 최우선 1건(`learning` Stage 1~3 우선, 비었을 때 `mastered`)을 1분 1문항 출제. Stage 3 통과 시 Topic `## 내 판단`에 사용자 답변을 날짜와 함께 직접 기록(일간노트 받아쓰기 선택)하고 `mastered`로 승격(WIP 슬롯 반환). 동시 `learning` 상한은 WIP 5개(최대 7개) |
+| 평상시 (세션 시작, `focus_hours` 제외) | hook (`--quick`) | 기한 도래 복습이 있으면 `[복습 대기]` 1줄로 비침습 넛지. `focus_hours` 설정 시간대는 `--no-nudge`로 `[할 일]`·`[복습 대기]` 모두 생략 |
+| 능동 1분 복습 (`"복습"` / `"오늘 복습"`) | 사람이 답하고 LLM이 기록 | `wiki-study` 스킬로 기한 도래 최우선 1건(`learning` Stage 1~3 우선, 비었을 때 `mastered`)을 1분 1문항 출제. Stage 3 통과 시 Topic `## 내 판단`에 사용자 답변을 날짜와 함께 직접 기록(`raw/` 메모 병기 선택)하고 `mastered`로 승격(WIP 슬롯 반환). 동시 `learning` 상한은 WIP 5개(최대 7개) |
 | 월 1회 정리 (`"월간 정리"` / `"월간 리뷰"`) | 사람이 결정, LLM이 실행 | `wiki-review` 스킬로 ① 누락 Digest(`digest-YYYY-MM.md`) 생성 및 30일 초과 세션 로그 컴팩션, ② `root_leak`·미소화 `_sources-llm/`·`wiki_lint.py --metrics` 점검, ③ 현재 `learning` WIP 슬롯 점검(`유지` / `drop` / `즉시 복습`) |
 
-### 9-2. 지표 (`python3 -I -B _tools/wiki_lint.py --metrics`)
+### 8-2. 지표 (`python3 -I -B _tools/wiki_lint.py --metrics`)
 
-2026-12-05 구조 개편에서 0%로 사문화된 M1~M3와 미구현 M6을 폐지하고, 실제 AI-First 참고서·선별 내재화 흐름을 측정하는 4개 결정적 지표만 유지한다.
+AI-First 참고서·선별 내재화 흐름을 측정하는 4개 결정적 지표를 유지한다.
 
 | 지표 | 식 | 주기 |
 |---|---|---|

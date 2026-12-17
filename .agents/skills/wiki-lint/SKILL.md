@@ -18,7 +18,7 @@ description: my-llm-wiki LLM Wiki 운영 절차. 위키 점검(lint)·Ingest 체
 | `--metrics` | 월간 Digest용 4대 지표 표(M4·M5·`_sources-llm/` 소화율·내재화 현황) 출력 | 0 |
 | `--json` | 기계 판독용 findings 및 stats | 0 |
 
-`--today YYYY-MM-DD`로 기준일을 바꿀 수 있다(재현 테스트용). `--no-nudge`는 `--quick`에서 `[할 일]`과 `[복습 대기]` 줄을 모두 뺀다. hook은 몰입 시간(15~19시)에 이 옵션을 붙인다.
+`--today YYYY-MM-DD`로 기준일을 바꿀 수 있다(재현 테스트용). `--no-nudge`는 `--quick`에서 `[할 일]`과 `[복습 대기]` 줄을 모두 뺀다. hook은 `_tools/wiki_config.json`의 `focus_hours`에 설정한 몰입 시간대에 이 옵션을 붙인다.
 
 `[할 일]` 줄은 해당하는 항목만 모은다: 세션 로그 컴팩션 N건 · Digest 없음 YYYY-MM · 수집 대기 N건 · 루트 노트 N개. 앞의 둘은 절차 F, 나머지는 절차 E(월간 정리)에서 다룬다. `[복습 대기]` 줄은 내재화 트랙(`study_stage`)에서 복습 기한이 도래한 항목이 있을 때 1줄로 비침습 넛지하며, 사용자가 `"복습"`을 요청하면 `wiki-study` 스킬을 따른다.
 
@@ -60,7 +60,7 @@ hook이 설정된 하네스(Antigravity, Claude Code)에서는 1~4의 요약이 
 | WARNING | `study_meta` `study_wip_over` | `study_stage`·`next_review` 불일치, WIP 7개 초과 (`archived` 잔존 `next_review`는 INFO) | `study_tracker.py` 또는 frontmatter 보정 |
 | WARNING | `workspace_link` `root_leak` | `_workspace/` 전용 링크(`self` 및 예외 제외), 루트 미허용 `.md` | 평문 경로 전환 또는 월간 정리(절차 E) |
 | WARNING | `log_compaction` `digest_gap` | 30일 넘은 세션 로그, Digest 없는 달 | 절차 D·F(월간 정리에서도 실행) |
-| INFO | `reliability_stale` | `verified` 누락 또는 180일 초과 | 필요 시 `reliability-recheck` 수행 |
+| INFO | `reliability_stale` | `verified` 누락 또는 180일 초과 | 출처 원문과 재대조 후 `verified` 날짜 갱신 |
 | INFO | `one_way` `ambiguous` `near_limit` `contested` `superseded` `updated_date` | 단방향 링크, 동명 노트, 280줄 근접, 상충 병기, 스텁, `--changed` 편집일 차이 | 정기 점검 때 일괄 처리 |
 | PENDING | `index_sync` `moc_sync` `_session-log` | 이 턴의 동기화 대기(`--changed`·Stop hook) | 같은 턴에 에이전트가 처리 |
 
@@ -69,7 +69,7 @@ hook이 설정된 하네스(Antigravity, Claude Code)에서는 1~4의 요약이 
 매월 말(또는 월간 정리 시) 실행한다. Digest 누락(`digest_gap`)·세션 로그 컴팩션(`log_compaction`)을 처리할 때도 이 절차를 따른다.
 
 1. `python3 -I -B _tools/wiki_lint.py --report` 및 `python3 -I -B _tools/wiki_lint.py --metrics` 실행
-2. `_wiki/digest-YYYY-MM.md` 생성. 구조: 이번 달 핵심 · 새로 추가된 소스 · 위키 변경 사항 · 세션 요약 · 지표(`--metrics` 표, `_schema.md` §9). 200줄 상한. 여러 달을 한 파일로 묶으면 frontmatter `covers: ["YYYY-MM", …]`에 덮는 달을 모두 적는다
+2. `_wiki/digest-YYYY-MM.md` 생성. 구조: 이번 달 핵심 · 새로 추가된 소스 · 위키 변경 사항 · 세션 요약 · 지표(`--metrics` 표, `_schema.md` §8). 200줄 상한. 여러 달을 한 파일로 묶으면 frontmatter `covers: ["YYYY-MM", …]`에 덮는 달을 모두 적는다
 3. 30일 넘은 `_session-log.md` 엔트리를 해당 월 Digest로 옮기고 로그에서 제거
 4. `_index.md` Digests 절 갱신
 5. 이전 Digest의 지표와 비교해 추세를 한 줄로 남긴다. 토픽 수 같은 개수는 추세로 쓰지 않는다
@@ -88,7 +88,7 @@ hook이 설정된 하네스(Antigravity, Claude Code)에서는 1~4의 요약이 
 | 시점 | Antigravity (`.agents/hooks.json`) | Claude Code (`.claude/settings.json`) |
 |---|---|---|
 | 세션 시작 | `SessionStart` → `injectSteps`로 `--quick` 주입(미동작 시 첫 `PreInvocation` 폴백) | `SessionStart` → `--quick` 컨텍스트 주입 |
-| 몰입 시간 | 15~19시 `--quick --no-nudge`로 `[할 일]`·`[복습 대기]` 생략 | 동일 |
+| 몰입 시간 | `focus_hours` 설정 시간대에 `--quick --no-nudge`로 `[할 일]`·`[복습 대기]` 생략 | 동일 |
 | 편집 전 백업 | `PreToolUse`(`.*(write\|edit\|replace).*`) → `_tools/.backups/<session>/`에 세션당 1회 `copyfile` 백업(2MB 이하, `_workspace` 제외) | `PreToolUse`(Write·Edit·MultiEdit) → 동일 |
 | 단일 차단 예외 | `pre-write`: `write_file`이 루트·`raw/`에 `written-by: llm` 없는 새 `.md` 생성 시 `deny` | `pre-write`: 동일(`permissionDecision: deny`) |
 | `_wiki` 쓰기 | `PostToolUse` → `--changed` 결과를 다음 `PreInvocation`에 주입 | `PostToolUse` → `--changed` 결과를 `additionalContext`로 주입 |
@@ -98,8 +98,8 @@ hook이 설정된 하네스(Antigravity, Claude Code)에서는 1~4의 요약이 
 
 수동 테스트:
 ```bash
-echo '{"session_id":"manual-check","tool_name":"Edit","tool_input":{"file_path":"_wiki/_index.md"}}' | /usr/bin/python3 _tools/hooks/wiki_hook.py pre-write
-printf '%s' '{"conversationId":"manual-check","toolCall":{"name":"write_file","args":{"Path":"3. 자원_Resources/x.md","Content":"# t","Overwrite":false}}}' | /usr/bin/python3 _tools/hooks/wiki_hook.py pre-write
+echo '{"session_id":"manual-check","tool_name":"Edit","tool_input":{"file_path":"_wiki/_index.md"}}' | python3 _tools/hooks/wiki_hook.py pre-write
+printf '%s' '{"conversationId":"manual-check","toolCall":{"name":"write_file","args":{"Path":"raw/x.md","Content":"# t","Overwrite":false}}}' | python3 _tools/hooks/wiki_hook.py pre-write
 ```
 확인 후 `_tools/.state/manual-check.*`와 `_tools/.backups/manual-check/`를 지운다.
 

@@ -12,8 +12,8 @@ triggers: ["wiki query", "위키 검색", "위키 조회", "위키에서 찾아�
 | 질문 유형 | 판별 기준 및 예시 | 조회 시작점 및 순서 |
 |---|---|---|
 | **Topical / Synthetic** | 개념·비교·원리·트렌드·가이드 질문 ("X와 Y 비교", "X에 대해 알려줘") | `_wiki/_index.md` → 관련 `moc-*.md` → 후보 `topic-*.md` → (부족 시) 원본 계층 |
-| **Entity Lookup** | 특정 파일·날짜·사람·회의록·원문 구절 찾기 ("언제 적었지?", "어느 파일에 있나?") | 원본 계층(`raw/`, `Clippings/`, `_sources-llm/`) `rg` 우선 검색 → 관련 `_wiki/` 확인 |
-| **Persona / 자기기준** | 개인 맥락·학습·의사결정·커리어·위임 경계 ("내 스타일로", "내 기준으로") | `_wiki/topic-persona-agent-prompt.md`를 코어 지침으로 삼고 `topic-persona`·`topic-decision-principles`·`topic-learning-style`·`topic-personal-operating-system` 우선 조회 |
+| **Entity Lookup** | 특정 파일·날짜·사람·회의록·원문 구절 찾기 ("언제 적었지?", "어느 파일에 있나?") | 원본 계층(`raw/`, `_sources-llm/`) `rg` 우선 검색 → 관련 `_wiki/` 확인 |
+| **Persona / 자기기준 (선택)** | 개인 맥락·학습·의사결정·위임 경계 ("내 스타일로", "내 기준으로") | 사용자가 `reliability: self` 자기모델 토픽을 직접 작성한 경우 해당 토픽을 우선 조회 |
 
 ## 2. 탐색 실행 기준 (Step 2)
 
@@ -39,7 +39,7 @@ triggers: ["wiki query", "위키 검색", "위키 조회", "위키에서 찾아�
    - Persona 질문에 답할 때는 기존 기준을 비추는 **Mirror 모드**와 맹점·자기합리화를 짚는 **Critic 모드**를 함께 제공한다.
 3. **교차참조 및 도메인별 시각 자료**:
    - 답변 하단에 함께 보면 좋은 `[[관련 토픽]]` 2~4개를 1줄 설명과 함께 안내한다.
-   - `[[moc-health-and-sports]]` 관련 질문(근육 동원, 운동 역학, 통증 부위, 생리·대사 기전)에는 `[[topic-open-source-human-body-modeling]]` §3의 시각 표현 체계(인라인 SVG·Mermaid·이미지)를 적극 활용한다.
+   - 복잡한 구조·흐름·기전 설명에는 Mermaid 다이어그램·표·시각 자료를 적극 활용한다.
 
 ## 4. 저장 가치 판단 및 제안 (Step 4 — Capture Decision & 신뢰도 게이트)
 
@@ -62,4 +62,4 @@ triggers: ["wiki query", "위키 검색", "위키 조회", "위키에서 찾아�
 ```
 
 - 사용자가 `1` 또는 `2`를 선택하면 `.agents/skills/wiki-lint/SKILL.md` **절차 B(Ingest 체크리스트)**에 따라 질답 요약을 `_sources-llm/`에 먼저 남기고 `sources`에 연결한 뒤 Topic·MOC·`_index.md`·역링크·`_session-log.md`를 동기화한다(1~3건은 메인이 한 턴에 직접 처리).
-- 사용자가 판단 한 줄을 함께 주면 Topic의 `## 내 판단`에 날짜와 함께 직접 기록한다(원할 경우 일간노트 `raw/`에도 병기). 내재화 트랙 등록을 명시적으로 요청한 경우에만 `python3 -I -B _tools/study_tracker.py enqueue <topic>`으로 Stage 1을 등록한다.
+- 사용자가 판단 한 줄을 함께 주면 Topic의 `## 내 판단`에 날짜와 함께 직접 기록한다(원할 경우 `raw/` 원본 메모에도 병기). 내재화 트랙 등록을 명시적으로 요청한 경우에만 `python3 -I -B _tools/study_tracker.py enqueue <topic>`으로 Stage 1을 등록한다.

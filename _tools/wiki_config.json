@@ -20,7 +20,11 @@
   "root_allow": [
     "AGENTS.md",
     "CLAUDE.md",
-    "README.md"
+    "README.md",
+    "README.ko.md",
+    "README.es.md",
+    "README.zh.md",
+    "README.ja.md"
   ],
   "daily_dir": "",
   "template_dir": "",
@@ -46,6 +50,10 @@
       "AGENTS.md",
       "CLAUDE.md",
       "README.md",
+      "README.ko.md",
+      "README.es.md",
+      "README.zh.md",
+      "README.ja.md",
       ".gitignore"
     ]
   }

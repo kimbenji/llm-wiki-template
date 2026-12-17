@@ -23,7 +23,7 @@ except ImportError:
     msvcrt = None  # type: ignore
 
 DEFAULT_CONFIG: Dict[str, Any] = {
-    "vault_name": "llm-wiki",
+    "vault_name": "my-llm-wiki",
     "wiki_dir": "_wiki",
     "human_dirs": ["raw"],
     "clip_prefixes": ["raw/clippings"],
@@ -31,14 +31,12 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "llm_dirs": ["_sources-llm"],
     "workspace_dirs": ["_workspace"],
     "deny_tops": ["raw"],
-    "root_allow": ["AGENTS.md", "CLAUDE.md", "README.md"],
+    "root_allow": ["AGENTS.md", "CLAUDE.md", "README.md", "README.ko.md", "README.es.md", "README.zh.md", "README.ja.md"],
     "daily_dir": "",
     "template_dir": "",
-    "focus_hours": [15, 19],
+    "focus_hours": [],
     "workspace_exempt_prefixes": [
-        "_workspace/persona-eval/",
-        "_workspace/reliability-audit/",
-        "_workspace/persona-questionnaire.md",
+        "_workspace/audit/",
     ],
     "blocked_domains": [],
     "git_sync": {
@@ -58,6 +56,10 @@ DEFAULT_CONFIG: Dict[str, Any] = {
             "AGENTS.md",
             "CLAUDE.md",
             "README.md",
+            "README.ko.md",
+            "README.es.md",
+            "README.zh.md",
+            "README.ja.md",
             ".gitignore",
         ],
     },

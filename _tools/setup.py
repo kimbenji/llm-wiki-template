@@ -53,7 +53,7 @@ def setup_hooks(root: Path, python_exe: str, vault_name: str) -> None:
     }
     write_json(root / ".agents" / "hooks.json", ag_hooks)
 
-    claude_cmd = f'"{python_exe}" "$CLAUDE_PROJECT_DIR/_tools/hooks/wiki_hook.py"'
+    claude_cmd = 'python3 "$CLAUDE_PROJECT_DIR/_tools/hooks/wiki_hook.py"'
     claude_settings = {
         "hooks": {
             "SessionStart": [

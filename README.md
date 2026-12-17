@@ -1,28 +1,30 @@
+**Languages**: [English](README.md) | [한국어](README.ko.md) | [Español](README.es.md) | [中文](README.zh.md) | [日本語](README.ja.md)
+
 # LLM Wiki Starter Kit
 
-Antigravity와 Claude Code가 함께 유지보수하는 **Karpathy LLM Wiki 패턴** 기반 개인 지식 베이스 템플릿입니다.  
-외부 패키지나 LLM API 의존성 없이 **Python 3.9+ 표준 라이브러리**만으로 결정적 무결성 검증(`wiki_lint.py`), 훅 보호(`wiki_hook.py`), 인출 복습(`study_tracker.py`), Git 자동 동기화(`git_sync.py`)를 제공합니다.
+A personal knowledge base template built on **Karpathy's LLM Wiki pattern**, designed to be maintained jointly by **Antigravity** and **Claude Code**.  
+All deterministic checks (`wiki_lint.py`), hook protections (`wiki_hook.py`), spaced-repetition tracking (`study_tracker.py`), and Git synchronization (`git_sync.py`) run on **Python 3.9+ standard library only**—with zero third-party packages and zero LLM API calls inside the tooling layer.
 
 ---
 
-## 핵심 구조 (3계층 분리)
+## 3-Layer Architecture
 
 ```text
 my-llm-wiki/
-├── raw/                ← 사람이 쓴 원본 노트(H) & 외부 클리핑(raw/clippings/, X). LLM 임의 생성 차단
-├── _sources-llm/       ← LLM 질답 요약·조사 보고서(L). sources 추적용
-├── _wiki/              ← LLM이 컴파일하는 지식 레이어 (_schema, _index, moc-*, topic-*, digest-*)
-├── _workspace/         ← 감사·평가 등 중간 작업 공간
-├── _tools/             ← 결정적 검증 · 복습 · Git 동기화 · 부트스트랩 도구
-├── .agents/            ← Antigravity 규칙 · 훅 · 스킬 (wiki-query, wiki-lint, wiki-study, wiki-review)
-└── .claude/            ← Claude Code 설정 · 스킬 링크
+├── raw/                ← Human-authored notes (H) & external clippings (raw/clippings/, X). Protected from unlabelled LLM writes
+├── _sources-llm/       ← LLM-generated Q&A summaries & research notes (L). Tracked in `sources`, not counted as independent H/X evidence
+├── _wiki/              ← Compiled knowledge layer maintained by the LLM (_schema, _index, moc-*, topic-*, digest-*)
+├── _workspace/         ← Scratch/audit workspace (not cited as general knowledge)
+├── _tools/             ← Deterministic lint, study tracker, git sync, security guard, and bootstrap tools
+├── .agents/            ← Antigravity rules, hook config, and core skills (wiki-query, wiki-lint, wiki-study, wiki-review)
+└── .claude/            ← Claude Code settings and skill links
 ```
 
 ---
 
-## 3분 빠른 시작
+## 3-Minute Quick Start
 
-### 1. 저장소 복제 및 초기 설정
+### 1. Clone and Bootstrap
 
 ```bash
 git clone <YOUR_TEMPLATE_REPO_URL> my-llm-wiki
@@ -30,65 +32,74 @@ cd my-llm-wiki
 python3 -I -B _tools/setup.py
 ```
 
-`setup.py`가 자동으로 수행하는 작업:
-- 현재 볼트 절대 경로와 Python 인터프리터를 감지해 `.agents/hooks.json` 생성
-- `.claude/settings.json` 및 `.claude/skills/*` 심볼릭 링크(Windows 제한 시 복사 폴백) 구성
-- `.git/hooks/pre-commit` 보안 가드 설치
+What `setup.py` configures automatically:
+- Detects the current vault path and Python interpreter to generate `.agents/hooks.json`
+- Sets up `.claude/settings.json` and `.claude/skills/*` links (with directory-copy fallback on Windows when symlinks are restricted)
+- Installs `.git/hooks/pre-commit` pointing to `_tools/hooks/pre_commit_guard.py`
 
-### 2. 정상 동작 검증
+### 2. Verify the Setup
 
 ```bash
-# 단위 테스트 실행 (40건)
+# Run the deterministic unit test suite (40 tests)
 python3 -I -B -m unittest discover -s _tools/tests -t _tools -v
 
-# 위키 무결성 점검
+# Run full wiki integrity lint
 python3 -I -B _tools/wiki_lint.py --report
 
-# 보안 가드 전수 스캔
+# Run the security & secret guard across the vault
 python3 -I -B _tools/hooks/pre_commit_guard.py --all
 ```
 
-### 3. (선택) GitHub Private Repo 자동 동기화 연결
+### 3. (Optional) Connect a GitHub Private Repo for Auto-Sync
 
 ```bash
 git remote add origin <YOUR_PRIVATE_REPO_URL>
 git push -u origin main
 ```
 
-원격이 연결되면 에이전트 훅이 자동으로 동작합니다:
-- `SessionStart`: `git pull --rebase --autostash` (충돌 시 `rebase --abort` 후 덮어쓰기 없이 경고)
-- `Stop`: 허용 경로 변경 시 `pre_commit_guard.py` 검사 후 자동 `commit` · `push`
-- Obsidian 등에서 직접 편집한 경우 수동 동기화:
+Once a remote is configured, the agent hooks synchronize automatically:
+- **`SessionStart`**: Runs `git pull --rebase --autostash`. If a merge conflict occurs, it aborts the rebase cleanly (`git rebase --abort`) and warns without overwriting local work.
+- **`Stop`**: Scans changed files in `allowed_paths` with `pre_commit_guard.py`, then commits and pushes automatically.
+- **Manual sync** (e.g., after editing directly in Obsidian):
   ```bash
   python3 -I -B _tools/git_sync.py sync
   ```
 
 ---
 
-## `_tools/wiki_config.json` 커스터마이징
+## Built-in Quality & Learning Rules
 
-폴더 구조, 집중 시간, 보안 차단 도메인, Git 동기화 옵션을 코드 수정 없이 설정할 수 있습니다.
+- **Source Reliability (`reliability`)**: Grades topics by the weakest verified source (`A` primary/official docs, `B` trusted institutions/media, `C` cross-checked secondary sources, `D` single source, plus `self` and `secret`). Marks `verified` stale after 180 days and isolates unverified claims in `## 미확인 주장` (never re-cited).
+- **Capture Decision Gate**: Only proposes saving reusable knowledge graded `reliability: C` or higher, and blocks additions that would lower an existing topic's grade.
+- **Spaced-Repetition Internalization (`study_stage`)**: Opt-in active study track (`1` → `2` → `3` → `mastered` → `archived`) with a WIP cap (recommended 5, max 7) and 1-question-per-minute retrieval practice.
+- **Write & Commit Guards**: `pre-write` blocks creating new `.md` files in `raw/` or the vault root without `written-by: llm` and backs up edited files to `_tools/.backups/`. `pre_commit_guard.py` blocks API keys, private keys, `reliability: secret`, and configured `blocked_domains`.
 
-| 키 | 기본값 | 설명 |
+---
+
+## Customizing `_tools/wiki_config.json`
+
+Adapt folder names, focus hours, blocked domains, and Git sync behavior without editing Python code:
+
+| Key | Default | Description |
 |---|---|---|
-| `vault_name` | `"my-llm-wiki"` | 볼트 이름 (훅 그룹 식별자에 사용) |
-| `human_dirs` | `["raw"]` | 사람 원본 루트 폴더 목록 (기존 PARA 폴더를 쓰려면 `["1. Projects", ...]`로 변경 가능) |
-| `clip_prefixes` | `["raw/clippings"]` | 외부 원문(`X` 출처)으로 분류할 경로 접두사 |
-| `deny_tops` | `["raw"]` | `written-by: llm` 없이 새 `.md` 생성을 차단할 폴더 |
-| `focus_hours` | `[]` | 복습 넛지를 숨길 집중 시간대 (예: `[15, 19]`) |
-| `blocked_domains` | `[]` | `pre_commit_guard.py`가 커밋을 차단할 사내·비공개 도메인 목록 |
-| `git_sync` | `enabled: true` | `auto_pull_on_start`, `auto_push_on_stop`, `allowed_paths` 등 제어 |
+| `vault_name` | `"my-llm-wiki"` | Vault identifier used in hook group names |
+| `human_dirs` | `["raw"]` | Top-level human note folders (can be overridden to PARA folders like `["1. Projects", ...]`) |
+| `clip_prefixes` | `["raw/clippings"]` | Path prefixes classified as external clippings (`X` evidence) |
+| `deny_tops` | `["raw"]` | Folders where `pre-write` blocks new `.md` files without `written-by: llm` |
+| `focus_hours` | `[]` | Hour range `[start, end]` to suppress review/todo nudges (e.g., `[15, 19]`) |
+| `blocked_domains` | `[]` | Internal/private domains blocked by `pre_commit_guard.py` |
+| `git_sync` | `enabled: true` | Controls `auto_pull_on_start`, `auto_push_on_stop`, `timeout_sec`, and `allowed_paths` |
 
 ---
 
-## Obsidian 연동 및 권장 설정
+## Obsidian Integration
 
-- 이 볼트를 Obsidian에서 열면 `_wiki/study.base`(내재화 복습 현황)와 `_wiki/reliability.base`(신뢰성 등급 현황)를 바로 사용할 수 있습니다.
-- Git 기반 동기화와 충돌하지 않도록 **Obsidian Sync는 비활성화**(`.obsidian/core-plugins.json`에 `"sync": false` 기본 설정됨)하는 것을 권장합니다.
+- Open the folder as an Obsidian vault to use `_wiki/study.base` (active study queue) and `_wiki/reliability.base` (reliability overview).
+- **Disable Obsidian Sync** when using Git auto-sync (`"sync": false` is pre-configured in `.obsidian/core-plugins.json`).
 
 ---
 
-## OS 호환성 및 선택 도구
+## OS Compatibility & Optional Tools
 
-- **macOS · Linux · Windows** 모두 지원합니다(`wiki_config.py`가 POSIX `fcntl`과 Windows `msvcrt` 파일 락을 자동 분기합니다).
-- **선택 도구**: `rg`(ripgrep, 대용량 원본 고속 검색), `npx ctx7@latest`(최신 라이브러리 공식 문서 조회).
+- **macOS · Linux · Windows**: Cross-platform file locking (`fcntl` on POSIX, `msvcrt` on Windows) and symlink fallback in `setup.py`.
+- **Optional Tools**: `rg` (ripgrep for fast raw-source search) and `npx ctx7@latest` (up-to-date library/CLI documentation lookup).
