@@ -40,7 +40,7 @@ python3 -I -B _tools/setup.py
 ### 2. 動作確認
 
 ```bash
-# 決定論的ユニットテストを実行（40件）
+# 決定論的ユニットテストを実行
 python3 -I -B -m unittest discover -s _tools/tests -t _tools -v
 
 # Wiki 全体の整合性チェック
@@ -69,10 +69,11 @@ git push -u origin main
 
 ## 組み込みの品質・学習・セキュリティルール
 
-- **出典信頼性グレード（`reliability`）**: 確認済み出典のうち最も低いグレード（`A` 一次・公式ドキュメント、`B` 信頼できる機関・専門メディア、`C` 複数二次情報の交差確認、`D` 単一出典、および `self`・`secret`）を付与します。`verified` から180日超過で再確認を促し、未確認の主張は `## 미확인 주장` に隔離して再引用を禁止します。
+- **出典信頼性グレード（`reliability`）**: 確認済み出典のうち最も低いグレード（`A` 一次・公式ドキュメント、`B` 信頼できる機関・専門メディア、`C` 複数二次情報の交差確認、`D` 単一出典、および `self`・`secret`）を付与します。`verified` から180日超過で再確認を促し、未確認の主張は `## Unverified Claims` に隔離して再引用を禁止します。
 - **保存判定ゲート（Capture Decision）**: `reliability: C` 以上の再利用可能な知識のみ Wiki への反映を提案し、既存トピックのグレードを下げる追記はブロックします。
 - **間隔反復による定着（`study_stage`）**: 選択式の学習トラック（`1` → `2` → `3` → `mastered` → `archived`）で WIP 上限（推奨5件、最大7件）を保ちつつ、1分1問の想起練習を行います。
 - **書き込み・コミット保護**: `pre-write` は `raw/` とルート直下での `written-by: llm` なしの新規 `.md` 作成を拒否し、編集前バックアップを `_tools/.backups/` に保存します。`pre_commit_guard.py` は API キー、秘密鍵、`reliability: secret`、`blocked_domains` のコミットを遮断します。
+- **言語ポリシーとライセンス**: 指示書と決定論的構造マーカー（`## Summary`、`> Source:`、`(unverified)`、`Correction:`）は英語標準を採用し、エージェントはユーザーの会話言語に合わせて応答します。MIT ライセンス（`LICENSE`）で提供されます。
 
 ---
 

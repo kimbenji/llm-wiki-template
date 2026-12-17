@@ -84,39 +84,39 @@ def do_pull(cfg: dict, quiet: bool = False) -> int:
     try:
         rf = run_git(["fetch", remote, branch], timeout=timeout)
     except subprocess.TimeoutExpired:
-        print("[git-sync] 원격 fetch 시간 초과(오프라인) — 로컬 유지")
+        print("[git-sync] remote fetch timed out (offline) — keeping local state")
         return 0
     if rf.returncode != 0:
-        print("[git-sync] 원격 fetch 실패(오프라인 또는 권한) — 로컬 유지")
+        print("[git-sync] remote fetch failed (offline or auth) — keeping local state")
         return 0
 
     rc = run_git(["rev-list", "--count", "HEAD..FETCH_HEAD"])
     behind = int(rc.stdout.strip() or "0") if rc.returncode == 0 else 0
     if behind == 0:
         if not quiet:
-            print("[git-sync] 이미 최신 상태")
+            print("[git-sync] already up to date")
         return 0
 
     try:
         rp = run_git(["pull", "--rebase", "--autostash", remote, branch], timeout=timeout)
     except subprocess.TimeoutExpired:
         run_git(["rebase", "--abort"])
-        print("[git-sync] pull 시간 초과 — rebase 중단, 수동 확인 필요")
+        print("[git-sync] pull timed out — aborted rebase, manual check required")
         return 1
 
     if rp.returncode != 0:
         run_git(["rebase", "--abort"])
-        print("[git-sync] 충돌 감지 — rebase 중단, 수동 병합 필요")
+        print("[git-sync] conflict detected — aborted rebase, manual merge required")
         return 1
 
-    # autostash apply 단계에서 충돌 마커가 남은 경우에도 안전하게 감지
+    # Also catch conflict markers left during autostash apply
     ru = run_git(["diff", "--name-only", "--diff-filter=U"])
     if ru.returncode == 0 and ru.stdout.strip():
-        print("[git-sync] 충돌 감지 — 수동 병합 필요")
+        print("[git-sync] conflict detected — manual merge required")
         return 1
 
     if not quiet:
-        print(f"[git-sync] 원격 변경 {behind}커밋 반영 완료")
+        print(f"[git-sync] pulled {behind} commit(s) from remote")
     return 0
 
 
@@ -130,7 +130,7 @@ def run_guard(paths: List[str]) -> Optional[str]:
         text=True,
     )
     if r.returncode != 0:
-        return (r.stdout or r.stderr or "[GUARD] 보안 가드 차단").strip()
+        return (r.stdout or r.stderr or "[GUARD] Blocked by security guard").strip()
     return None
 
 
@@ -139,7 +139,7 @@ def make_commit_message(paths: List[str]) -> str:
     names = [Path(p).name for p in paths[:3]]
     summary = ", ".join(names)
     if len(paths) > 3:
-        summary += f" 외 {len(paths) - 3}건"
+        summary += f" +{len(paths) - 3} more"
     return f"sync: {now} ({summary})"
 
 
@@ -159,18 +159,18 @@ def do_push(cfg: dict, quiet: bool = False) -> int:
     r_stat = run_git(["status", "--porcelain", "-uall", "--", *paths])
     if r_stat.returncode != 0 or not r_stat.stdout.strip():
         if not quiet:
-            print("[git-sync] 커밋할 변경 없음")
+            print("[git-sync] nothing to commit")
         return 0
 
     check_targets = changed_files(allowed)
     guard_err = run_guard(check_targets)
     if guard_err:
-        print("[git-sync] 보안 가드 차단 — 커밋·푸시 중단\n" + guard_err)
+        print("[git-sync] blocked by security guard — commit/push aborted\n" + guard_err)
         return 1
 
     ra = run_git(["add", "--", *paths])
     if ra.returncode != 0:
-        print("[git-sync] git add 실패: " + ra.stderr.strip())
+        print("[git-sync] git add failed: " + ra.stderr.strip())
         return 1
 
     rd = run_git(["diff", "--cached", "--quiet"])
@@ -180,31 +180,31 @@ def do_push(cfg: dict, quiet: bool = False) -> int:
     msg = make_commit_message(check_targets or paths)
     rc = run_git(["commit", "--no-verify", "-m", msg])
     if rc.returncode != 0:
-        print("[git-sync] git commit 실패: " + (rc.stderr or rc.stdout).strip())
+        print("[git-sync] git commit failed: " + (rc.stderr or rc.stdout).strip())
         return 1
 
     if not has_remote(remote):
         if not quiet:
-            print("[git-sync] 로컬 커밋 완료 (원격 저장소 미연결)")
+            print("[git-sync] committed locally (no remote configured)")
         return 0
 
     try:
         rpush = run_git(["push", remote, branch], timeout=timeout)
     except subprocess.TimeoutExpired:
-        print("[git-sync] 로컬 커밋 완료, 원격 push 시간 초과(오프라인) — 보류")
+        print("[git-sync] committed locally, remote push timed out (offline) — deferred")
         return 0
     if rpush.returncode != 0:
-        print("[git-sync] 로컬 커밋 완료, 원격 push 보류(오프라인 또는 원격 선행)")
+        print("[git-sync] committed locally, remote push deferred (offline or remote ahead)")
         return 0
 
     if not quiet:
-        print(f"[git-sync] 커밋 및 push 완료 ({branch})")
+        print(f"[git-sync] committed and pushed ({branch})")
     return 0
 
 
 def do_status(cfg: dict) -> int:
     if not has_git_repo():
-        print("[git-sync] git 저장소 아님")
+        print("[git-sync] not a git repository")
         return 0
     gs = cfg.get("git_sync", {})
     remote = str(gs.get("remote", "origin"))
@@ -212,7 +212,7 @@ def do_status(cfg: dict) -> int:
     allowed = list(gs.get("allowed_paths", []))
     rb = run_git(["branch", "--show-current"])
     cur = rb.stdout.strip() or "(detached)"
-    rem = "연결됨" if has_remote(remote) else "미연결"
+    rem = "connected" if has_remote(remote) else "none"
     dirty = len(changed_files(allowed))
     print(f"[git-sync] branch={cur} (target={branch}) · remote={remote}({rem}) · pending_files={dirty}")
     return 0

@@ -7,7 +7,7 @@
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/_tools/hooks/wiki_hook.py\" session-start",
             "timeout": 20,
-            "statusMessage": "wiki-lint: 세션 시작 요약"
+            "statusMessage": "wiki-lint: session start summary"
           }
         ]
       }
@@ -20,7 +20,7 @@
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/_tools/hooks/wiki_hook.py\" pre-write",
             "timeout": 10,
-            "statusMessage": "wiki-hook: 편집 전 백업·원본 보호"
+            "statusMessage": "wiki-hook: pre-write backup & source protection"
           }
         ]
       }
@@ -33,7 +33,7 @@
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/_tools/hooks/wiki_hook.py\" post-write",
             "timeout": 20,
-            "statusMessage": "wiki-lint: 편집 파일 점검"
+            "statusMessage": "wiki-lint: check edited files"
           }
         ]
       }
@@ -45,7 +45,7 @@
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/_tools/hooks/wiki_hook.py\" stop",
             "timeout": 20,
-            "statusMessage": "wiki-lint: 턴 종료 점검"
+            "statusMessage": "wiki-lint: end-of-turn check"
           }
         ]
       }

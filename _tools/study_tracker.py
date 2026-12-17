@@ -169,15 +169,15 @@ def resolve_topic(topic_arg: str, root: Optional[Path] = None) -> Tuple[str, Pat
                 path = p
                 break
     if path is None:
-        raise FileNotFoundError("토픽 파일을 찾을 수 없습니다: _wiki/{}.md".format(name))
+        raise FileNotFoundError("Topic file not found: _wiki/{}.md".format(name))
     text = path.read_text(encoding="utf-8", errors="replace")
     fm, _, err = parse_frontmatter(text)
     if err or fm is None:
-        raise ValueError("frontmatter 오류 ({}): {}".format(name, err))
+        raise ValueError("Frontmatter error ({}): {}".format(name, err))
     if not name.startswith("topic-") and fm.get("type") != "topic":
-        raise ValueError("토픽 노트가 아닙니다: {}".format(name))
+        raise ValueError("Not a topic note: {}".format(name))
     if fm.get("superseded-by"):
-        raise ValueError("대체된(superseded) 스텁 토픽은 대상이 아닙니다: {} -> {}".format(name, fm.get("superseded-by")))
+        raise ValueError("Superseded stub topic cannot be modified: {} -> {}".format(name, fm.get("superseded-by")))
     return name, path, fm, text
 
 
@@ -335,23 +335,23 @@ def enqueue_topic(
     name, path, fm, text = resolve_topic(topic_arg, root)
     stage = extract_stage(fm)
     if stage in STUDY_LEARNING:
-        nr = fm.get("next_review") or "미정"
-        return 0, ["이미 학습 중입니다: [[{}]] (Stage {}, next_review {})".format(name, stage, nr)]
+        nr = fm.get("next_review") or "unset"
+        return 0, ["Already in active study: [[{}]] (Stage {}, next_review {})".format(name, stage, nr)]
 
     topics = scan_topics(root)
     wip = [t for t in topics if t["stage"] in STUDY_LEARNING]
     wip.sort(key=lambda t: (int(t["stage"]), t["next_review"] or datetime.date.max, t["topic"]))
 
     if len(wip) >= max_wip:
-        lines = ["[차단] WIP 한도 초과 ({}/{}): [[{}]] 등록 불가".format(len(wip), max_wip, name), "현재 WIP 목록:"]
+        lines = ["[BLOCKED] WIP limit reached ({}/{}): cannot enqueue [[{}]]".format(len(wip), max_wip, name), "Current WIP topics:"]
         for t in wip:
-            nr = t["next_review"].isoformat() if t["next_review"] else "미정"
+            nr = t["next_review"].isoformat() if t["next_review"] else "unset"
             lines.append("- [[{}]] (Stage {}, next_review {})".format(t["topic"], t["stage"], nr))
         return 1, lines
 
     msgs: List[str] = []
     if len(wip) >= wip_limit:
-        msgs.append("[경고] WIP 권장 한도 도달 ({}/{} — 최대 {}까지 허용)".format(len(wip), wip_limit, max_wip))
+        msgs.append("[WARN] WIP recommended limit reached ({}/{} — max {} allowed)".format(len(wip), wip_limit, max_wip))
 
     next_rev = today + datetime.timedelta(days=1)
     write_study_fields(
@@ -361,12 +361,12 @@ def enqueue_topic(
         set(),
         today=today,
     )
-    msgs.append("등록 완료: [[{}]] (Stage 1, next_review {})".format(name, next_rev.isoformat()))
+    msgs.append("Enqueued: [[{}]] (Stage 1, next_review {})".format(name, next_rev.isoformat()))
     return 0, msgs
 
 
 def _has_judgment_content(text: str) -> bool:
-    m = re.search(r"^## 내 판단[ \t]*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+    m = re.search(r"^## My Judgment[ \t]*$(.*?)(?=^## |\Z)", text, re.M | re.S)
     return bool(m and m.group(1).strip())
 
 
@@ -384,7 +384,7 @@ def pass_topic(
         "mastered": ("mastered", 180),
     }
     if stage not in transitions:
-        return 1, ["[오류] pass 불가 상태입니다: [[{}]] (study_stage={})".format(name, stage or "없음")]
+        return 1, ["[ERROR] Cannot pass from current state: [[{}]] (study_stage={})".format(name, stage or "none")]
     next_stage, days = transitions[stage]
     next_rev = today + datetime.timedelta(days=days)
     write_study_fields(
@@ -396,9 +396,9 @@ def pass_topic(
     )
     msgs: List[str] = []
     if stage == "3" and not _has_judgment_content(text):
-        msgs.append("[경고] [[{}]]에 `## 내 판단` 절이 비어 있습니다. 사용자 판단을 기록한 뒤 `origin: mine` 여부를 확인하세요.".format(name))
-    label = "장기 유지(mastered)" if next_stage == "mastered" else "Stage {}".format(next_stage)
-    msgs.append("통과: [[{}]] {} -> {}, next_review {} (+{}일)".format(name, stage, label, next_rev.isoformat(), days))
+        msgs.append("[WARN] [[{}]] has an empty `## My Judgment` section. Record user judgment and check `origin: mine` if used.".format(name))
+    label = "mastered" if next_stage == "mastered" else "Stage {}".format(next_stage)
+    msgs.append("Passed: [[{}]] {} -> {}, next_review {} (+{}d)".format(name, stage, label, next_rev.isoformat(), days))
     return 0, msgs
 
 
@@ -419,7 +419,7 @@ def fail_topic(
             set(),
             today=today,
         )
-        return 0, ["재학습: [[{}]] (Stage {} -> Stage 1, next_review {})".format(name, stage, next_rev.isoformat())]
+        return 0, ["Reset: [[{}]] (Stage {} -> Stage 1, next_review {})".format(name, stage, next_rev.isoformat())]
 
     if stage == "mastered":
         wip_count = sum(1 for t in scan_topics(root) if t["stage"] in STUDY_LEARNING)
@@ -432,7 +432,7 @@ def fail_topic(
                 set(),
                 today=today,
             )
-            return 0, ["재학습: [[{}]] (mastered -> Stage 1, next_review {})".format(name, next_rev.isoformat())]
+            return 0, ["Reset: [[{}]] (mastered -> Stage 1, next_review {})".format(name, next_rev.isoformat())]
         next_rev = today + datetime.timedelta(days=7)
         write_study_fields(
             path,
@@ -442,18 +442,18 @@ def fail_topic(
             today=today,
         )
         return 0, [
-            "[경고] WIP 한도({}/{})로 Stage 1 복귀 보류 — mastered 유지, next_review {} (+7일)".format(
+            "[WARN] WIP limit ({}/{}) prevents return to Stage 1 — kept mastered, next_review {} (+7d)".format(
                 wip_count, max_wip, next_rev.isoformat()
             )
         ]
 
-    return 1, ["[오류] fail 불가 상태입니다: [[{}]] (study_stage={})".format(name, stage or "없음")]
+    return 1, ["[ERROR] Cannot fail from current state: [[{}]] (study_stage={})".format(name, stage or "none")]
 
 
 def drop_topic(topic_arg: str, root: Optional[Path] = None, today: Optional[datetime.date] = None) -> Tuple[int, List[str]]:
     name, path, _, text = resolve_topic(topic_arg, root)
     write_study_fields(path, text, {}, {"study_stage", "next_review"}, today=today or datetime.date.today())
-    return 0, ["트랙 해제(참고서 복귀): [[{}]]".format(name)]
+    return 0, ["Dropped from active study (returned to reference): [[{}]]".format(name)]
 
 
 def archive_topic(topic_arg: str, root: Optional[Path] = None, today: Optional[datetime.date] = None) -> Tuple[int, List[str]]:
@@ -465,27 +465,27 @@ def archive_topic(topic_arg: str, root: Optional[Path] = None, today: Optional[d
         {"next_review"},
         today=today or datetime.date.today(),
     )
-    return 0, ["아카이브 완료: [[{}]] (study_stage: archived)".format(name)]
+    return 0, ["Archived: [[{}]] (study_stage: archived)".format(name)]
 
 
 def render_status_text(st: Dict[str, Any]) -> str:
     lines = [
-        "=== 내재화 학습 현황 ({}) ===".format(st["today"]),
-        "WIP (Stage 1~3): {}개".format(st["wip_count"]),
+        "=== Active Study Status ({}) ===".format(st["today"]),
+        "WIP (Stage 1-3): {}".format(st["wip_count"]),
     ]
     for item in st["wip"]:
-        due_tag = " [복습 대기 {}일 초과]".format(item["overdue_days"]) if item["due"] else ""
+        due_tag = " [DUE {}d overdue]".format(item["overdue_days"]) if item["due"] else ""
         lines.append("  - [[{}]] Stage {} · next_review {}{}".format(
-            item["topic"], item["stage"], item["next_review"] or "미정", due_tag))
-    lines.append("장기 유지 (mastered): {}개".format(st["mastered_count"]))
+            item["topic"], item["stage"], item["next_review"] or "unset", due_tag))
+    lines.append("Mastered: {}".format(st["mastered_count"]))
     for item in st["mastered"]:
-        due_tag = " [복습 대기 {}일 초과]".format(item["overdue_days"]) if item["due"] else ""
+        due_tag = " [DUE {}d overdue]".format(item["overdue_days"]) if item["due"] else ""
         lines.append("  - [[{}]] next_review {}{}".format(
-            item["topic"], item["next_review"] or "미정", due_tag))
-    lines.append("아카이브 (archived): {}개".format(st["archived_count"]))
-    lines.append("기한 도래 (due): {}건".format(st["due_count"]))
+            item["topic"], item["next_review"] or "unset", due_tag))
+    lines.append("Archived: {}".format(st["archived_count"]))
+    lines.append("Due: {}".format(st["due_count"]))
     for item in st["due"]:
-        lines.append("  - [[{}]] (stage {}, 기한 {}, {}일 경과)".format(
+        lines.append("  - [[{}]] (stage {}, due {}, {}d overdue)".format(
             item["topic"], item["stage"], item["next_review"], item["overdue_days"]))
     return "\n".join(lines)
 
@@ -500,38 +500,38 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--state", default=None, help="state json file override")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p_hit = sub.add_parser("hit", parents=[common], help="조회수 +1 기록")
+    p_hit = sub.add_parser("hit", parents=[common], help="Record +1 query hit")
     p_hit.add_argument("topic")
     p_hit.add_argument("--today", default=None)
 
-    p_status = sub.add_parser("status", parents=[common], help="학습 현황 조회")
+    p_status = sub.add_parser("status", parents=[common], help="Show active study status")
     p_status.add_argument("--today", default=None)
     p_status.add_argument("--json", action="store_true")
 
-    p_due = sub.add_parser("due", parents=[common], help="최우선 복습 대상 1건 조회")
+    p_due = sub.add_parser("due", parents=[common], help="Pick highest-priority due topic")
     p_due.add_argument("--today", default=None)
     p_due.add_argument("--json", action="store_true")
 
-    p_enq = sub.add_parser("enqueue", parents=[common], help="내재화 트랙 등록")
+    p_enq = sub.add_parser("enqueue", parents=[common], help="Enroll topic into active study")
     p_enq.add_argument("topic")
     p_enq.add_argument("--today", default=None)
     p_enq.add_argument("--wip-limit", type=int, default=DEFAULT_WIP_LIMIT)
     p_enq.add_argument("--max-wip", type=int, default=DEFAULT_MAX_WIP)
 
-    p_pass = sub.add_parser("pass", parents=[common], help="복습 통과 승급")
+    p_pass = sub.add_parser("pass", parents=[common], help="Advance topic on pass")
     p_pass.add_argument("topic")
     p_pass.add_argument("--today", default=None)
 
-    p_fail = sub.add_parser("fail", parents=[common], help="복습 실패 강등")
+    p_fail = sub.add_parser("fail", parents=[common], help="Reset topic on fail")
     p_fail.add_argument("topic")
     p_fail.add_argument("--today", default=None)
     p_fail.add_argument("--max-wip", type=int, default=DEFAULT_MAX_WIP)
 
-    p_drop = sub.add_parser("drop", parents=[common], help="내재화 트랙 해제")
+    p_drop = sub.add_parser("drop", parents=[common], help="Drop topic back to reference")
     p_drop.add_argument("topic")
     p_drop.add_argument("--today", default=None)
 
-    p_arch = sub.add_parser("archive", parents=[common], help="학습 완료 아카이브")
+    p_arch = sub.add_parser("archive", parents=[common], help="Archive mastered topic")
     p_arch.add_argument("topic")
     p_arch.add_argument("--today", default=None)
 
@@ -563,11 +563,11 @@ def main(argv: Optional[List[str]] = None) -> int:
             if args.json:
                 print(json.dumps(item, ensure_ascii=False))
             elif item:
-                label = "장기 유지" if item["stage"] == "mastered" else "Stage {}".format(item["stage"])
-                print("[[{}]] ({}, 기한 {}, {}일 경과)".format(
+                label = "mastered" if item["stage"] == "mastered" else "Stage {}".format(item["stage"])
+                print("[[{}]] ({}, due {}, {}d overdue)".format(
                     item["topic"], label, item["next_review"], item["overdue_days"]))
             else:
-                print("기한 도래 복습 항목 없음")
+                print("No review items due")
             return 0
         if args.cmd == "enqueue":
             code, msgs = enqueue_topic(args.topic, today, wip_limit=args.wip_limit, max_wip=args.max_wip, root=root)
@@ -595,7 +595,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(m)
             return code
     except (FileNotFoundError, ValueError) as exc:
-        print("[오류] {}".format(exc), file=sys.stderr)
+        print("[ERROR] {}".format(exc), file=sys.stderr)
         return 1
     return 0
 

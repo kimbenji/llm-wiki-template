@@ -1,14 +1,14 @@
-# my-llm-wiki — Claude Code 어댑터
+# my-llm-wiki — Claude Code Adapter
 
-이 vault는 Karpathy의 LLM Wiki 패턴을 적용한 개인 지식 축적 시스템이다. 공통 기준은 `AGENTS.md`, 데이터 스키마 정본은 `_wiki/_schema.md`를 따르며 규칙 본문을 여기에 중복하지 않는다.
+This vault is a personal knowledge base built on Karpathy's LLM Wiki pattern. Shared rules live in `AGENTS.md` and the canonical data schema lives in `_wiki/_schema.md`; do not duplicate rule prose here.
 
 @AGENTS.md
 
-## Claude 전용 하네스 진입점
+## Claude Harness Entrypoints
 
-| 요청 | 진입점 |
+| Request | Entrypoint |
 |---|---|
-| 위키 지식 조회 · 질문 라우팅 · 저장 가치 판단 | `wiki-query` 스킬 (`.claude/skills/wiki-query`) |
-| 위키 점검 · lint · Ingest · Digest · hook 확인 | `wiki-lint` 스킬 (`.claude/skills/wiki-lint`, `.claude/settings.json`) |
-| 1분 1문항 인출 복습 · 내재화 등록 | `wiki-study` 스킬 (`.claude/skills/wiki-study`) |
-| 월간 정리 · 월간 리뷰 · WIP 슬롯 점검 | `wiki-review` 스킬 (`.claude/skills/wiki-review`) |
+| Wiki search, query routing, capture decision | `wiki-query` skill (`.claude/skills/wiki-query`) |
+| Wiki health check, lint, ingest, digest, hook check | `wiki-lint` skill (`.claude/skills/wiki-lint`, `.claude/settings.json`) |
+| 1-minute 1-question retrieval review, study enrollment | `wiki-study` skill (`.claude/skills/wiki-study`) |
+| Monthly cleanup, monthly review, WIP slot audit | `wiki-review` skill (`.claude/skills/wiki-review`) |

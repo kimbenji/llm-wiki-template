@@ -7,7 +7,7 @@ Usage:
   wiki_lint.py --changed F [F...]  fast per-file checks for files just written
   wiki_lint.py --metrics           compute M4/M5, _sources-llm coverage and study metrics
   wiki_lint.py --json              findings, stats and ingest queue as JSON
-  options: --today YYYY-MM-DD, --strict (exit 2 on CRITICAL in --changed), --no-nudge (omit the [할 일] line)
+  options: --today YYYY-MM-DD, --strict (exit 2 on CRITICAL in --changed), --no-nudge (omit the [Todo] and [Review Due] lines)
 """
 import argparse
 import collections
@@ -37,7 +37,7 @@ INBOX_DIRS = []
 RAW_DIRS = list(dict.fromkeys(HUMAN_DIRS + ARCHIVE_DIRS + CLIP_DIRS))
 DAILY_DIR = str(CFG.get("daily_dir", ""))
 TEMPLATE_DIR = str(CFG.get("template_dir", ""))
-DAILY_TEMPLATE = (ROOT / TEMPLATE_DIR / "데일리노트 템플릿.md") if TEMPLATE_DIR else None
+DAILY_TEMPLATE = (ROOT / TEMPLATE_DIR / str(CFG.get("daily_template", "daily-note-template.md"))) if TEMPLATE_DIR else None
 STATE_DIR = ROOT / "_tools" / ".state"
 ROOT_ALLOW = set(CFG.get("root_allow", ["AGENTS.md", "CLAUDE.md", "README.md"]))
 SKIP_DIRS = {".obsidian", ".trash", ".claude", ".agents", ".git", "_tools", "assets", ".opencode", ".gemini", "_archived"}
@@ -48,27 +48,27 @@ VERIFY_STALE_DAYS = 180
 STUDY_STAGES = {"1", "2", "3", "mastered", "archived"}
 STUDY_LEARNING = {"1", "2", "3"}
 STUDY_WIP_MAX = 7
-REQ_SECTIONS = ["## 핵심 요약", "## 상세", "## 출처", "## 관련 토픽"]
+REQ_SECTIONS = ["## Summary", "## Details", "## Sources", "## Related Topics"]
 LINKABLE_EXTS = (".base", ".canvas")
-JUDGMENT_SECTION = "## 내 판단"
-UNVERIFIED_SECTION = "## 미확인 주장"
-UNVERIFIED_MARK = "(미확인)"
+JUDGMENT_SECTION = "## My Judgment"
+UNVERIFIED_SECTION = "## Unverified Claims"
+UNVERIFIED_MARK = "(unverified)"
 RELIABILITY_RANK = {"A": 4, "B": 3, "C": 2, "D": 1}
 RELIABILITY_VALUES = set(RELIABILITY_RANK) | {"self", "secret"}
 RELIABILITY_AS_SOURCE = dict(RELIABILITY_RANK, secret=RELIABILITY_RANK["D"])
 CLAIM_ITEM_RE = re.compile(r"^\s*(?:[-*]|\d+\.)\s+\S", re.M)
-LLM_SECTION = "#### Claude Code 세션"
+LLM_SECTION = "#### Agent Session"
 QUEUE_RANK = {d: i for i, d in enumerate(HUMAN_DIRS)}
-MARKER_RE = re.compile(r"질답|세션|대화|session|chat", re.I)
+MARKER_RE = re.compile(r"\b(?:q&a|qa|session|chat|conversation)\b", re.I)
 LINK_RE = re.compile(r"\[\[([^\]\|#]+)(?:#[^\]\|]*)?(?:\|[^\]]*)?\]\]")
 FENCE_RE = re.compile(r"```.*?```", re.S)
 CODESPAN_RE = re.compile(r"`[^`\n]*`")
 URL_RE = re.compile(r"https?://\S+")
 DSS_RE = re.compile(r"<!--\s*dss:auto:[^>]*:start\s*-->.*?<!--\s*dss:auto:[^>]*:end\s*-->", re.S)
-LLM_SECTION_RE = re.compile(r"^#### Claude Code 세션[ \t]*$.*?(?=^#{1,4} |\Z)", re.M | re.S)
+LLM_SECTION_RE = re.compile(r"^#### (?:Claude Code|Agent) Session[ \t]*$.*?(?=^#{1,4} |\Z)", re.M | re.S)
 LOG_ENTRY_RE = re.compile(r"^- \*\*(\d{4}-\d{2}-\d{2})", re.M)
 DATE_IN_NAME_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
-CALLOUT_RE = re.compile(r"^>\s*출처", re.M)
+CALLOUT_RE = re.compile(r"^>\s*Source:", re.M)
 EMPTY_ITEM_RE = re.compile(r"(?:[-*]|\d+\.)\s*(?:\[[ xX]\])?")
 WORKSPACE_EXEMPT_PREFIXES = tuple(CFG.get("workspace_exempt_prefixes", ()))
 _HEAD = {}
@@ -427,11 +427,11 @@ def check_links(n, p, names, pages, F):
     for l in set(p["links"]):
         st = link_status(l, names, pages)
         if st == "missing":
-            F.add("CRITICAL", "broken_link", n, "[[{}]] 대상 없음".format(l))
+            F.add("CRITICAL", "broken_link", n, "[[{}]] target missing".format(l))
         elif st == "workspace" and not is_self:
             rels = [nfc(r).replace(os.sep, "/") for r in names.get(l, [])]
             if not all(any(r.startswith(pfx) for pfx in WORKSPACE_EXEMPT_PREFIXES) for r in rels):
-                F.add("WARNING", "workspace_link", n, "[[{}]] 대상이 _workspace에만 있음".format(l))
+                F.add("WARNING", "workspace_link", n, "[[{}]] exists only in _workspace".format(l))
 
 
 def check_provenance(n, p, F):
@@ -440,7 +440,7 @@ def check_provenance(n, p, F):
     jt = judgment_text(p["body"])
     stored = p["fm"].get("origin")
     if stored == "mine" and not jt:
-        F.add("WARNING", "origin_mismatch", n, "origin: mine이지만 ## 내 판단이 비어 있음")
+        F.add("WARNING", "origin_mismatch", n, "origin: mine is set but ## My Judgment is empty")
     p["judgment"] = bool(jt)
 
 
@@ -449,26 +449,26 @@ def check_reliability(n, p, today, F):
         return
     rel = p["fm"].get("reliability")
     if not rel:
-        F.add("WARNING", "no_reliability", n, "reliability 없음 (신뢰성 감사 전)")
+        F.add("WARNING", "no_reliability", n, "missing reliability (pre-audit)")
         return
     if str(rel) not in RELIABILITY_VALUES:
-        F.add("WARNING", "no_reliability", n, "reliability 값 오류: {}".format(rel))
+        F.add("WARNING", "no_reliability", n, "invalid reliability value: {}".format(rel))
         return
     if str(rel) == "secret":
         return
     vd = parse_date(p["fm"].get("verified"))
     if not vd:
-        F.add("INFO", "reliability_stale", n, "reliability는 있으나 verified 없음")
+        F.add("INFO", "reliability_stale", n, "reliability is set but verified date is missing")
     elif (today - vd).days > VERIFY_STALE_DAYS:
-        F.add("INFO", "reliability_stale", n, "verified {} ({}일 > {})".format(vd, (today - vd).days, VERIFY_STALE_DAYS))
+        F.add("INFO", "reliability_stale", n, "verified {} ({}d > {})".format(vd, (today - vd).days, VERIFY_STALE_DAYS))
     section = section_text(p["body"], UNVERIFIED_SECTION) or ""
     inline = p["body"].replace(section, "").count(UNVERIFIED_MARK)
     if inline:
-        F.add("WARNING", "unverified_inline", n, "{} {}건이 `{}` 밖에 있음".format(UNVERIFIED_MARK, inline, UNVERIFIED_SECTION))
+        F.add("WARNING", "unverified_inline", n, "{} {} item(s) outside `{}`".format(UNVERIFIED_MARK, inline, UNVERIFIED_SECTION))
     claims = len(CLAIM_ITEM_RE.findall(section))
     stored = p["fm"].get("unverified", 0)
     if str(stored) != str(claims):
-        F.add("WARNING", "unverified_count", n, "unverified {} ≠ `{}` 항목 {}".format(stored, UNVERIFIED_SECTION, claims))
+        F.add("WARNING", "unverified_count", n, "unverified {} != `{}` items {}".format(stored, UNVERIFIED_SECTION, claims))
 
 
 def check_reliability_inheritance(n, p, pages, F):
@@ -478,7 +478,7 @@ def check_reliability_inheritance(n, p, pages, F):
     for ref in p["wiki_refs"]:
         ref_rel = str(pages[ref]["fm"].get("reliability")) if pages[ref]["fm"] else ""
         if ref_rel in RELIABILITY_AS_SOURCE and RELIABILITY_RANK[str(rel)] > RELIABILITY_AS_SOURCE[ref_rel]:
-            F.add("WARNING", "reliability_over_wiki", n, "reliability {} > 근거 토픽 [[{}]]의 {}".format(rel, ref, ref_rel))
+            F.add("WARNING", "reliability_over_wiki", n, "reliability {} > cited topic [[{}]] ({})".format(rel, ref, ref_rel))
 
 
 def check_study(n, p, F):
@@ -489,19 +489,19 @@ def check_study(n, p, F):
     if not has_st and not has_nr:
         return
     if not has_st and has_nr:
-        F.add("WARNING", "study_meta", n, "study_stage 없이 next_review만 있음")
+        F.add("WARNING", "study_meta", n, "next_review set without study_stage")
         return
     st_val = p["fm"].get("study_stage")
     st = "" if isinstance(st_val, list) else str(st_val).strip()
     if st not in STUDY_STAGES:
-        F.add("WARNING", "study_meta", n, "study_stage 값 오류: {}".format(st or "(비어 있음)"))
+        F.add("WARNING", "study_meta", n, "invalid study_stage value: {}".format(st or "(empty)"))
         return
     nr_val = p["fm"].get("next_review")
     if st in STUDY_LEARNING or st == "mastered":
         if not parse_date(nr_val):
-            F.add("WARNING", "study_meta", n, "study_stage={} 이지만 유효한 next_review 없음".format(st))
+            F.add("WARNING", "study_meta", n, "study_stage={} requires a valid next_review".format(st))
     elif st == "archived" and has_nr:
-        F.add("INFO", "study_meta", n, "study_stage=archived 인데 next_review 남아 있음")
+        F.add("INFO", "study_meta", n, "study_stage=archived still has next_review")
 
 
 def pick_study_due(pages, today):
@@ -542,18 +542,18 @@ def check_time_rules(pages, today, F):
     old = [d for d in dates if (today - d).days > LOG_COMPACT_DAYS]
     if old:
         F.add("WARNING", "log_compaction", "_session-log",
-              "{}일 초과 엔트리 {}건 (가장 오래된 {})".format(LOG_COMPACT_DAYS, len(old), min(old)))
+              "{} entry(s) older than {}d (oldest {})".format(len(old), LOG_COMPACT_DAYS, min(old)))
     cur = today.strftime("%Y-%m")
     gaps = sorted(m for m in active_months(pages, dates) - covered_months(pages) if m < cur)
     if gaps:
-        F.add("WARNING", "digest_gap", "_wiki", "Digest 없는 달: " + ", ".join(gaps))
+        F.add("WARNING", "digest_gap", "_wiki", "Missing Digest for month(s): " + ", ".join(gaps))
     return dict(compaction=len(old), digest_gaps=gaps)
 
 
 def check_raw_layer(notes, F):
     for n in sorted(notes.values(), key=lambda x: x["name"]):
         if n["layer"] == "root" and n["rel"] not in ROOT_ALLOW:
-            F.add("WARNING", "root_leak", n["name"], "vault 루트에 있는 노트 — raw/ 또는 _sources-llm/으로")
+            F.add("WARNING", "root_leak", n["name"], "note in vault root — move to raw/ or _sources-llm/")
 
 
 def compute_metrics(pages, notes, referenced, today):
@@ -563,8 +563,8 @@ def compute_metrics(pages, notes, referenced, today):
         if (lambda d: d is not None and 0 <= (today - d).days <= 30)(parse_date(p["fm"].get("updated")))
     ]
     m4_ind = sum(1 for p in recent_topics if any(c in ("H", "X") for c in p["classes"]))
-    m4_rel_30d = dict(sorted(collections.Counter(str(p["fm"].get("reliability", "없음")) for p in recent_topics).items()))
-    rel_all = dict(sorted(collections.Counter(str(p["fm"].get("reliability", "없음")) for p in live_topics).items()))
+    m4_rel_30d = dict(sorted(collections.Counter(str(p["fm"].get("reliability", "none")) for p in recent_topics).items()))
+    rel_all = dict(sorted(collections.Counter(str(p["fm"].get("reliability", "none")) for p in live_topics).items()))
 
     log = pages.get("_session-log")
     log_lines = log["text"].splitlines() if log else []
@@ -572,7 +572,7 @@ def compute_metrics(pages, notes, referenced, today):
         l for l in log_lines
         if l.startswith("- **") and (lambda d: d is not None and 0 <= (today - d).days <= 30)(parse_date(l[4:14]))
     ]
-    m5_fixes = sum(1 for l in recent_logs if "정정:" in l)
+    m5_fixes = sum(1 for l in recent_logs if "Correction:" in l)
 
     llm_notes = [n for n in notes.values() if n["layer"] == "llm"]
     llm_ref = sum(1 for n in llm_notes if n["name"] in referenced)
@@ -614,17 +614,17 @@ def render_metrics(m, today):
     lines = [
         "## Wiki Metrics — {}".format(today),
         "",
-        "| 지표 | 값 | 비고 |",
+        "| Metric | Value | Notes |",
         "|---|---|---|",
-        "| M4 근거 독립성 (30일) | {}/{} ({}) | H/X 직접 근거 보유 비율 · 30일 신뢰성 {} |".format(
+        "| M4 Evidence Independence (30d) | {}/{} ({}) | Share with direct H/X sources · 30d reliability {} |".format(
             m["m4_independent"], m["m4_total_30d"], m4_pct, m["m4_rel_30d"]),
-        "| M5 정정 신호 (30일) | {}/{} ({}) | `정정:` 로그 ÷ 30일 갱신 활성 토픽 |".format(
+        "| M5 Correction Signal (30d) | {}/{} ({}) | `Correction:` logs ÷ 30d updated active topics |".format(
             m["m5_fixes"], m["m5_updated"], m5_pct),
-        "| `_sources-llm/` 위키 소화율 | 전체 {}/{} ({}) · 30일 {}/{} | `_wiki/` 참조 비율 |".format(
+        "| `_sources-llm/` Wiki Coverage | total {}/{} ({}) · 30d {}/{} | Share cited in `_wiki/` |".format(
             m["llm_ref"], m["llm_total"], llm_pct, m["llm_recent_ref"], m["llm_recent_total"]),
-        "| 내재화 트랙 (`study_stage`) | WIP {}/5(최대 7) · mastered {} · archived {} · due {} | 기한 도래 복습 포함 |".format(
+        "| Active Study (`study_stage`) | WIP {}/5 (max 7) · mastered {} · archived {} · due {} | Includes due reviews |".format(
             m["study_wip"], m["study_mastered"], m["study_archived"], m["study_due"]),
-        "| 전체 활성 토픽 `reliability` | {} | 스텁 제외 |".format(m["reliability_all"]),
+        "| Live Topic `reliability` | {} | Excludes stubs |".format(m["reliability_all"]),
     ]
     return "\n".join(lines)
 
@@ -644,26 +644,26 @@ def analyze(pages, names, notes, today, tmpl):
         if p["fm_error"]:
             F.add("CRITICAL", "frontmatter", n, p["fm_error"])
         if k == "topic" and n not in moc_links:
-            F.add("CRITICAL", "orphan", n, "어떤 MOC에서도 참조하지 않음")
+            F.add("CRITICAL", "orphan", n, "not linked from any MOC")
         if n != "_index" and n not in index_links:
-            F.add("CRITICAL", "index_missing", n, "_index.md에 없음")
+            F.add("CRITICAL", "index_missing", n, "missing from _index.md")
         check_links(n, p, names, pages, F)
         lim = LIMITS.get(k) or LIMITS.get(n)
         if lim and p["body_lines"] > lim:
-            F.add("CRITICAL", "over_limit", n, "본문 {}줄 > {}".format(p["body_lines"], lim))
+            F.add("CRITICAL", "over_limit", n, "body {} lines > {}".format(p["body_lines"], lim))
         if k == "topic":
             missing = [s for s in REQ_SECTIONS if not re.search("^" + re.escape(s) + r"\s*$", p["body"], re.M)]
             if missing:
-                F.add("CRITICAL", "missing_section", n, "누락: " + ", ".join(missing))
+                F.add("CRITICAL", "missing_section", n, "missing: " + ", ".join(missing))
             if p["fm"] and not p["fm"].get("sources"):
-                F.add("CRITICAL", "empty_sources", n, "sources 비어 있음")
+                F.add("CRITICAL", "empty_sources", n, "sources is empty")
             stub = bool(p["fm"].get("superseded-by"))
             if p["body_lines"] < MICRO_LINES and not stub:
-                F.add("WARNING", "micro", n, "본문 {}줄 < {}".format(p["body_lines"], MICRO_LINES))
+                F.add("WARNING", "micro", n, "body {} lines < {}".format(p["body_lines"], MICRO_LINES))
             if NEAR_LIMIT <= p["body_lines"] <= LIMITS["topic"]:
-                F.add("INFO", "near_limit", n, "본문 {}줄 (상한 근접)".format(p["body_lines"]))
+                F.add("INFO", "near_limit", n, "body {} lines (near limit)".format(p["body_lines"]))
             if not stub and not CALLOUT_RE.search(p["body"]):
-                F.add("WARNING", "no_callout", n, "본문 `> 출처:` 표기 없음")
+                F.add("WARNING", "no_callout", n, "missing `> Source:` citation in body")
             check_provenance(n, p, F)
             check_reliability(n, p, today, F)
             check_reliability_inheritance(n, p, pages, F)
@@ -671,38 +671,38 @@ def analyze(pages, names, notes, today, tmpl):
         if p["fm"]:
             for key in ("created", "updated"):
                 if key not in p["fm"] and k in ("topic", "moc", "digest"):
-                    F.add("WARNING", "fm_field", n, "{} 없음".format(key))
+                    F.add("WARNING", "fm_field", n, "missing {}".format(key))
             if not p["fm"].get("tags", []) and k in ("topic", "moc", "digest"):
-                F.add("WARNING", "fm_field", n, "tags 없음")
+                F.add("WARNING", "fm_field", n, "missing tags")
             if "type" not in p["fm"]:
-                F.add("WARNING", "fm_field", n, "type 없음 (§6 v2)")
+                F.add("WARNING", "fm_field", n, "missing type (§6)")
             if str(p["fm"].get("contested", "")).lower() == "true":
-                F.add("INFO", "contested", n, "상충 주장 병기 중")
+                F.add("INFO", "contested", n, "conflicting claims listed side-by-side")
             sb = p["fm"].get("superseded-by")
             if sb:
                 for l in (links(str(sb)) or [str(sb).strip().strip("[]")]):
                     if l not in pages and l not in names:
-                        F.add("CRITICAL", "broken_link", n, "superseded-by [[{}]] 대상 없음".format(l))
-                F.add("INFO", "superseded", n, "→ {}".format(sb))
+                        F.add("CRITICAL", "broken_link", n, "superseded-by [[{}]] target missing".format(l))
+                F.add("INFO", "superseded", n, "-> {}".format(sb))
             d = parse_date(p["fm"].get("updated"))
             if d and (today - d).days > STALE_DAYS and k in ("topic", "moc"):
-                F.add("WARNING", "stale", n, "updated {} ({}일)".format(d, (today - d).days))
+                F.add("WARNING", "stale", n, "updated {} ({}d)".format(d, (today - d).days))
 
     one_way = 0
     for a in topics:
         for b in set(pages[a]["links"]):
             if b.startswith("topic-") and b in pages and b != a and a not in set(pages[b]["links"]):
                 one_way += 1
-                F.add("INFO", "one_way", a, "-> {} 역링크 없음".format(b))
+                F.add("INFO", "one_way", a, "-> {} missing backlink".format(b))
 
     for n, p in pages.items():
         for l in set(links("\n".join(m.group(0) for m in LINK_RE.finditer(strip_code(p["text"])) if "/" not in m.group(1)))):
             rels = [r for r in names.get(l, []) if layer_of(r) != "workspace"]
             if len(rels) > 1:
-                F.add("INFO", "ambiguous", n, "[[{}]] 동명 노트 {}개".format(l, len(rels)))
+                F.add("INFO", "ambiguous", n, "[[{}]] matches {} notes".format(l, len(rels)))
 
     if not digests:
-        F.add("CRITICAL", "no_digest", "_wiki", "Digest 없음")
+        F.add("CRITICAL", "no_digest", "_wiki", "no Digest found")
     todo = check_time_rules(pages, today, F)
     referenced = referenced_names(pages)
     check_raw_layer(notes, F)
@@ -724,7 +724,7 @@ def analyze(pages, names, notes, today, tmpl):
     study_wip = sum(1 for t in live if str(pages[t]["fm"].get("study_stage", "")) in STUDY_LEARNING)
     study_mastered = sum(1 for t in live if str(pages[t]["fm"].get("study_stage", "")) == "mastered")
     if study_wip > STUDY_WIP_MAX:
-        F.add("WARNING", "study_wip_over", "_wiki", "내재화 WIP {}개 > {}".format(study_wip, STUDY_WIP_MAX))
+        F.add("WARNING", "study_wip_over", "_wiki", "active study WIP {} > {}".format(study_wip, STUDY_WIP_MAX))
     study_due = pick_study_due(pages, today)
     todo.update(queue=len(queue), root_leak=F.count("root_leak"))
     stats = dict(pages=len(pages), topics=len(topics), mocs=len(mocs), digests=len(digests),
@@ -756,14 +756,14 @@ def recent_log(n=3):
 def todo_line(todo):
     parts = []
     if todo.get("compaction"):
-        parts.append("세션 로그 컴팩션 {}건".format(todo["compaction"]))
+        parts.append("log compaction {} item(s)".format(todo["compaction"]))
     if todo.get("digest_gaps"):
-        parts.append("Digest 없음 " + "·".join(todo["digest_gaps"]))
+        parts.append("missing Digest " + ", ".join(todo["digest_gaps"]))
     if todo.get("queue"):
-        parts.append("수집 대기 {}건".format(todo["queue"]))
+        parts.append("ingest queue {} item(s)".format(todo["queue"]))
     if todo.get("root_leak"):
-        parts.append("루트 노트 {}개".format(todo["root_leak"]))
-    return "[할 일] " + " · ".join(parts) if parts else ""
+        parts.append("root leak {} note(s)".format(todo["root_leak"]))
+    return "[Todo] " + " · ".join(parts) if parts else ""
 
 
 def pages_of(items):
@@ -779,41 +779,41 @@ GROUPED_INFO = ("one_way", "ambiguous", "reliability_stale")
 
 def render_report(F, stats, today):
     L = ["## Wiki Lint Report — {}".format(today), ""]
-    for sev, title in (("CRITICAL", "CRITICAL (즉시 조치 필요)"), ("WARNING", "WARNING (조치 권장)")):
+    for sev, title in (("CRITICAL", "CRITICAL (Action Required)"), ("WARNING", "WARNING (Recommended)")):
         L += ["### {}".format(title)]
         codes = F.codes(sev)
         if not codes:
-            L.append("- 없음")
+            L.append("- None")
         for code, items in codes.items():
             if code in GROUPED_WARN:
-                L.append("- [ ] {} {}건: ".format(code, len(items)) + ", ".join(pages_of(items)[:8]) + (" …" if len(pages_of(items)) > 8 else ""))
+                L.append("- [ ] {} ({}): ".format(code, len(items)) + ", ".join(pages_of(items)[:8]) + (" ..." if len(pages_of(items)) > 8 else ""))
             else:
                 for f in items:
                     L.append("- [ ] {} `{}` — {}".format(code, f["page"], f["msg"]))
         L.append("")
-    L += ["### INFO (참고)"]
+    L += ["### INFO (Reference)"]
     for code, items in F.codes("INFO").items():
         if code in GROUPED_INFO:
-            L.append("- {} {}건".format(code, len(items)))
+            L.append("- {} ({})".format(code, len(items)))
         else:
             for f in items:
                 L.append("- {} `{}` — {}".format(code, f["page"], f["msg"]))
     m = stats["metrics"]
     m4_pct = "{}%".format(m["m4_pct"]) if m["m4_pct"] is not None else "N/A"
     llm_pct = "{}%".format(m["llm_pct"]) if m["llm_pct"] is not None else "N/A"
-    L += ["", "### 통계",
-          "- 총 위키 페이지: {} (Topic {}, MOC {}, Digest {})".format(stats["pages"], stats["topics"], stats["mocs"], stats["digests"]),
-          "- Topic 본문 길이: 평균 {}줄, 중위 {}줄 (frontmatter 제외)".format(stats["topic_avg"], stats["topic_median"]),
-          "- 마지막 갱신: {} · 최신 Digest: {}".format(stats["last_update"], stats["latest_digest"]),
-          "- 단방향 토픽 링크: {} · reliability 분포: {}".format(stats["one_way"], stats["reliability"]),
-          "- `_sources-llm/` 소화율: {}/{} ({}) · M4(30일 H/X): {}/{} ({}) · M5(30일 정정): {}/{}".format(
+    L += ["", "### Statistics",
+          "- Total wiki pages: {} (Topic {}, MOC {}, Digest {})".format(stats["pages"], stats["topics"], stats["mocs"], stats["digests"]),
+          "- Topic body length: avg {} lines, median {} lines (excluding frontmatter)".format(stats["topic_avg"], stats["topic_median"]),
+          "- Last updated: {} · Latest Digest: {}".format(stats["last_update"], stats["latest_digest"]),
+          "- One-way topic links: {} · reliability distribution: {}".format(stats["one_way"], stats["reliability"]),
+          "- `_sources-llm/` coverage: {}/{} ({}) · M4(30d H/X): {}/{} ({}) · M5(30d corrections): {}/{}".format(
               m["llm_ref"], m["llm_total"], llm_pct, m["m4_independent"], m["m4_total_30d"], m4_pct, m["m5_fixes"], m["m5_updated"]),
-          "- 내재화 현황: WIP {}/5(최대 7) · mastered {} · 내 판단 절: {}".format(
+          "- Active study: WIP {}/5 (max 7) · mastered {} · My Judgment: {}".format(
               stats["study_wip"], stats["study_mastered"], stats["judgment"])]
     due = stats.get("study_due")
     if due:
-        L.append("- [복습 대기] [[{}]] ({}, 기한 {})".format(
-            due["topic"], "장기 유지" if due["stage"] == "mastered" else "Stage " + due["stage"], due["next_review"]))
+        L.append("- [Review Due] [[{}]] ({}, due {})".format(
+            due["topic"], "mastered" if due["stage"] == "mastered" else "Stage " + due["stage"], due["next_review"]))
     t = todo_line(stats["todo"])
     if t:
         L.append("- " + t)
@@ -823,29 +823,29 @@ def render_report(F, stats, today):
 def render_quick(F, stats, nudge=True):
     crit = F.codes("CRITICAL")
     warn = F.codes("WARNING")
-    L = ["[wiki] {}p (topic {}, moc {}, digest {}) · 최신 digest {} · 마지막 갱신 {}".format(
-        stats["pages"], stats["topics"], stats["mocs"], stats["digests"], stats["latest_digest"] or "없음", stats["last_update"])]
+    L = ["[wiki] {}p (topic {}, moc {}, digest {}) · latest digest {} · last updated {}".format(
+        stats["pages"], stats["topics"], stats["mocs"], stats["digests"], stats["latest_digest"] or "none", stats["last_update"])]
     if crit:
-        L.append("[CRITICAL] " + "; ".join("{} {} ({}{})".format(c, len(v), ", ".join(x["page"] for x in v[:3]), "…" if len(v) > 3 else "") for c, v in crit.items()))
+        L.append("[CRITICAL] " + "; ".join("{} {} ({}{})".format(c, len(v), ", ".join(x["page"] for x in v[:3]), "..." if len(v) > 3 else "") for c, v in crit.items()))
     else:
-        L.append("[CRITICAL] 없음")
-    L.append("[WARNING] " + ", ".join("{} {}".format(c, len(v)) for c, v in warn.items()) if warn else "[WARNING] 없음")
+        L.append("[CRITICAL] None")
+    L.append("[WARNING] " + ", ".join("{} {}".format(c, len(v)) for c, v in warn.items()) if warn else "[WARNING] None")
     log = recent_log(3)
     if log:
-        L.append("[최근 세션 로그]")
+        L.append("[Recent Session Log]")
         L += ["  " + x for x in log]
     due = stats.get("study_due") if nudge else None
     if due:
         if due["stage"] in STUDY_LEARNING:
-            L.append("[복습 대기] [[{}]] (Stage {}, 기한 {}) — '복습' 입력 시 1분 1문항 시작".format(
+            L.append("[Review Due] [[{}]] (Stage {}, due {}) — type 'review' for 1-minute 1-question check".format(
                 due["topic"], due["stage"], due["next_review"]))
         else:
-            L.append("[복습 대기] [[{}]] (장기 유지, 기한 {}) — '복습' 입력 시 1분 1문항 시작".format(
+            L.append("[Review Due] [[{}]] (mastered, due {}) — type 'review' for 1-minute 1-question check".format(
                 due["topic"], due["next_review"]))
     t = todo_line(stats["todo"]) if nudge else ""
     if t:
         L.append(t)
-    L.append("[다음] 위키를 쓰기 전 _schema → _index → 세션 로그 순으로 확인. 전체 점검: python3 -I -B _tools/wiki_lint.py --report")
+    L.append("[Next] Read _schema -> _index -> _session-log before editing. Full check: python3 -I -B _tools/wiki_lint.py --report")
     return "\n".join(L)
 
 
@@ -868,7 +868,7 @@ def check_changed(paths, pages, names, today):
             continue
         n = p.stem
         if n not in pages:
-            F.add("CRITICAL", "missing_file", n, "파일 없음(삭제됨?)")
+            F.add("CRITICAL", "missing_file", n, "file not found (deleted?)")
             continue
         pg = pages[n]
         k = pg["kind"]
@@ -877,37 +877,37 @@ def check_changed(paths, pages, names, today):
         if k == "topic":
             missing = [s for s in REQ_SECTIONS if not re.search("^" + re.escape(s) + r"\s*$", pg["body"], re.M)]
             if missing:
-                F.add("CRITICAL", "missing_section", n, "누락: " + ", ".join(missing))
+                F.add("CRITICAL", "missing_section", n, "missing: " + ", ".join(missing))
             if pg["fm"] and not pg["fm"].get("sources"):
-                F.add("CRITICAL", "empty_sources", n, "sources 비어 있음 — 원본 노트 또는 URL을 연결")
+                F.add("CRITICAL", "empty_sources", n, "sources is empty — link raw notes or URLs")
             stub = bool(pg["fm"].get("superseded-by")) if pg["fm"] else False
             if pg["body_lines"] < MICRO_LINES and not stub:
-                F.add("WARNING", "micro", n, "본문 {}줄 < {} (모 토픽 통합 검토)".format(pg["body_lines"], MICRO_LINES))
+                F.add("WARNING", "micro", n, "body {} lines < {} (consider merging into parent topic)".format(pg["body_lines"], MICRO_LINES))
             if not stub and not CALLOUT_RE.search(pg["body"]):
-                F.add("WARNING", "no_callout", n, "본문 `> 출처:` 표기 없음")
+                F.add("WARNING", "no_callout", n, "missing `> Source:` citation in body")
             for b in set(pg["links"]):
                 if b.startswith("topic-") and b in pages and b != n and n not in set(pages[b]["links"]):
-                    F.add("INFO", "one_way", n, "[[{}]]에 역링크 없음".format(b))
+                    F.add("INFO", "one_way", n, "[[{}]] missing backlink".format(b))
             check_provenance(n, pg, F)
             check_reliability(n, pg, today, F)
             check_reliability_inheritance(n, pg, pages, F)
             check_study(n, pg, F)
         lim = LIMITS.get(k) or LIMITS.get(n)
         if lim and pg["body_lines"] > lim:
-            F.add("CRITICAL", "over_limit", n, "본문 {}줄 > {}".format(pg["body_lines"], lim))
+            F.add("CRITICAL", "over_limit", n, "body {} lines > {}".format(pg["body_lines"], lim))
         check_links(n, pg, names, pages, F)
         if k in ("topic", "moc", "digest"):
             if n not in index_links:
-                F.add("PENDING", "index_sync", n, "_index.md 미등록 — 이 턴 안에 추가")
+                F.add("PENDING", "index_sync", n, "missing from _index.md — add in this turn")
             if k == "topic" and n not in moc_links:
-                F.add("PENDING", "moc_sync", n, "MOC 미등록 — 관련 moc-*에 추가")
+                F.add("PENDING", "moc_sync", n, "missing from MOC — add to relevant moc-*")
         if pg["fm"]:
             if "type" not in pg["fm"]:
-                F.add("WARNING", "fm_field", n, "type 없음 → §6 v2")
+                F.add("WARNING", "fm_field", n, "missing type (§6)")
             if k in ("topic", "moc", "digest"):
                 d = parse_date(pg["fm"].get("updated"))
                 if d and d != today:
-                    F.add("INFO", "updated_date", n, "updated={} (오늘 {} 아님)".format(d, today))
+                    F.add("INFO", "updated_date", n, "updated={} (today is {})".format(d, today))
     return F
 
 
@@ -930,7 +930,7 @@ def main():
     g.add_argument("--json", action="store_true")
     ap.add_argument("--today", default=None)
     ap.add_argument("--strict", action="store_true", help="--changed: exit 2 on CRITICAL")
-    ap.add_argument("--no-nudge", action="store_true", help="--quick: omit the [할 일] line")
+    ap.add_argument("--no-nudge", action="store_true", help="--quick: omit the [Todo] and [Review Due] lines")
     a = ap.parse_args()
     today = datetime.date.fromisoformat(a.today) if a.today else datetime.date.today()
     if a.changed is not None:
@@ -939,7 +939,7 @@ def main():
         prepare_pages(pages, names)
         F = check_changed(a.changed, pages, names, today)
         if not F.items:
-            print("[wiki-lint] 이상 없음")
+            print("[wiki-lint] OK")
             return 0
         order = {"CRITICAL": 0, "PENDING": 1, "WARNING": 2, "INFO": 3}
         for f in sorted(F.items, key=lambda f: order[f["sev"]]):

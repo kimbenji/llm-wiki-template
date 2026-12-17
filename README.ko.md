@@ -40,7 +40,7 @@ python3 -I -B _tools/setup.py
 ### 2. 정상 동작 검증
 
 ```bash
-# 결정적 단위 테스트 실행 (40건)
+# 결정적 단위 테스트 실행
 python3 -I -B -m unittest discover -s _tools/tests -t _tools -v
 
 # 전체 위키 무결성 점검
@@ -69,10 +69,11 @@ git push -u origin main
 
 ## 내장 품질 · 학습 · 보안 규칙
 
-- **출처 신뢰성 등급 (`reliability`)**: 확인된 출처 중 가장 약한 등급(`A` 1차/공식 문서, `B` 신뢰 기관·전문 매체, `C` 복수 2차 교차 확인, `D` 단일 출처, `self`, `secret`)을 부여합니다. `verified` 180일 초과 시 재확인 알림이 뜨며, 미확인 주장은 `## 미확인 주장`에 격리해 재인용을 금지합니다.
+- **출처 신뢰성 등급 (`reliability`)**: 확인된 출처 중 가장 약한 등급(`A` 1차/공식 문서, `B` 신뢰 기관·전문 매체, `C` 복수 2차 교차 확인, `D` 단일 출처, `self`, `secret`)을 부여합니다. `verified` 180일 초과 시 재확인 알림이 뜨며, 미확인 주장은 `## Unverified Claims`에 격리해 재인용을 금지합니다.
 - **저장 가치 게이트 (Capture Decision)**: `reliability: C` 이상 근거를 갖춘 재사용 지식만 위키 반영을 제안하며, 기존 토픽 등급을 떨어뜨리는 반영은 차단합니다.
 - **간격 반복 내재화 (`study_stage`)**: 필요한 토픽만 선별해 `1 → 2 → 3 → mastered → archived` 단계로 1분 1문항 인출 복습을 진행합니다(동시 진행 WIP 권장 5개, 최대 7개).
 - **쓰기 · 커밋 가드**: `pre-write` 훅이 `raw/`와 루트에 `written-by: llm` 없는 새 `.md` 생성을 차단하고 편집 전 백업을 `_tools/.backups/`에 보관합니다. `pre_commit_guard.py`는 API 키, 개인키, `reliability: secret`, `blocked_domains` 커밋을 차단합니다.
+- **언어 정책 및 라이선스**: 에이전트 지침과 결정적 구조 마커(`## Summary`, `> Source:`, `(unverified)`, `Correction:`)는 영문 표준을 사용하며, 에이전트는 사용자 대화 언어에 맞춰 응답합니다. MIT 라이선스(`LICENSE`)를 따릅니다.
 
 ---
 

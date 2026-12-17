@@ -40,7 +40,7 @@ Qué configura `setup.py` automáticamente:
 ### 2. Verificar la instalación
 
 ```bash
-# Ejecutar la suite de pruebas unitarias deterministas (40 pruebas)
+# Ejecutar la suite de pruebas unitarias deterministas
 python3 -I -B -m unittest discover -s _tools/tests -t _tools -v
 
 # Ejecutar la verificación completa de integridad del wiki
@@ -69,10 +69,11 @@ Con un remoto configurado, los hooks del agente sincronizan automáticamente:
 
 ## Reglas integradas de calidad y aprendizaje
 
-- **Fiabilidad de fuentes (`reliability`)**: Clasifica cada tema según la fuente verificada más débil (`A` documentación oficial/primaria, `B` instituciones o medios especializados, `C` fuentes secundarias cruzadas, `D` fuente única, además de `self` y `secret`). Marca `verified` como obsoleto tras 180 días y aísla afirmaciones sin verificar en `## 미확인 주장` (prohibido re-citar).
+- **Fiabilidad de fuentes (`reliability`)**: Clasifica cada tema según la fuente verificada más débil (`A` documentación oficial/primaria, `B` instituciones o medios especializados, `C` fuentes secundarias cruzadas, `D` fuente única, además de `self` y `secret`). Marca `verified` como obsoleto tras 180 días y aísla afirmaciones sin verificar en `## Unverified Claims` (prohibido re-citar).
 - **Puerta de captura (Capture Decision)**: Solo sugiere guardar conocimiento reutilizable con `reliability: C` o superior y bloquea adiciones que degraden la calificación de un tema existente.
 - **Repaso espaciado (`study_stage`)**: Ruta opcional de estudio activo (`1` → `2` → `3` → `mastered` → `archived`) con límite WIP (recomendado 5, máximo 7) y práctica de recuperación de 1 pregunta por minuto.
 - **Guardias de escritura y commit**: `pre-write` impide crear nuevos `.md` en `raw/` o en la raíz sin `written-by: llm` y guarda copias de respaldo en `_tools/.backups/`. `pre_commit_guard.py` bloquea claves API, claves privadas, `reliability: secret` y `blocked_domains`.
+- **Política de idioma y licencia**: Las instrucciones y marcadores estructurales deterministas (`## Summary`, `> Source:`, `(unverified)`, `Correction:`) usan inglés como estándar, mientras que el agente adapta la conversación al idioma del usuario. Licencia MIT (`LICENSE`).
 
 ---
 

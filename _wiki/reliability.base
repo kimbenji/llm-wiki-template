@@ -6,18 +6,18 @@ filters:
     - '!note["superseded-by"]'
 properties:
   file.name:
-    displayName: 토픽
+    displayName: Topic
   note.reliability:
-    displayName: 신뢰성 등급
+    displayName: Reliability
   note.unverified:
-    displayName: 미확인 주장 수
+    displayName: Unverified Claims
   note.verified:
-    displayName: 출처 대조일
+    displayName: Last Verified
   note.confidence:
-    displayName: 근거 구조 등급
+    displayName: Legacy Confidence
 views:
   - type: table
-    name: 등급별 토픽
+    name: Topics by Reliability
     groupBy:
       property: reliability
       direction: ASC
@@ -28,7 +28,7 @@ views:
       - verified
       - confidence
   - type: table
-    name: 주의가 필요한 토픽 (D 등급 또는 미확인 주장 있음)
+    name: Needs Attention (Grade D or Unverified Claims)
     filters:
       or:
         - reliability == "D"

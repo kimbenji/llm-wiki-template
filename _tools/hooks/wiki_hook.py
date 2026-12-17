@@ -32,7 +32,7 @@ STATE_DIR = TOOLS_DIR / ".state"
 BACKUP_DIR = TOOLS_DIR / ".backups"
 SESSION_LOG = ROOT / CFG.get("wiki_dir", "_wiki") / "_session-log.md"
 KEEP_DAYS = 7
-_fh = CFG.get("focus_hours", [15, 19])
+_fh = CFG.get("focus_hours", [])
 FOCUS_HOURS = range(int(_fh[0]), int(_fh[1])) if isinstance(_fh, list) and len(_fh) == 2 else range(0, 0)
 BACKUP_MAX = 2 * 1024 * 1024
 NO_BACKUP = ("_tools/.backups", "_tools/.state", ".obsidian", ".trash", "_workspace", ".git")
@@ -42,8 +42,8 @@ GIT_SYNC_CFG = CFG.get("git_sync", {})
 PATH_KEY_RE = re.compile(r"(file|path)", re.I)
 WRITTEN_BY_RE = re.compile(r"^written-by:\s*llm\s*$", re.M)
 WRITE_TOOL_RE = re.compile(r"write", re.I)
-DENY_TEXT = ("LLM이 만든 노트는 `_sources-llm/`에 둔다. 사람 폴더 {}에 새 파일을 만들려면 "
-             "frontmatter에 `written-by: llm`을 넣고 다시 시도한다.")
+DENY_TEXT = ("Store LLM-authored notes in `_sources-llm/`. To create a new file in protected folder {}, "
+             "add `written-by: llm` to frontmatter and retry.")
 
 
 def nfc(s):
@@ -117,7 +117,7 @@ def run_lint(*args):
         r = subprocess.run([sys.executable, "-I", "-B", str(LINT), *args], capture_output=True, text=True, timeout=20, cwd=str(ROOT))
         return (r.stdout or "") + (("\n" + r.stderr) if r.stderr.strip() else "")
     except Exception as e:
-        return "[wiki-lint] 실행 실패: {}".format(e)
+        return "[wiki-lint] failed: {}".format(e)
 
 
 def run_git_sync(action):
@@ -133,7 +133,7 @@ def run_git_sync(action):
                            capture_output=True, text=True, timeout=timeout, cwd=str(ROOT))
         return ((r.stdout or "") + (("\n" + r.stderr) if r.stderr.strip() else "")).strip()
     except Exception as e:
-        return "[git-sync] 실행 실패: {}".format(e)
+        return "[git-sync] failed: {}".format(e)
 
 
 def fresh_state():
@@ -230,7 +230,7 @@ def deny_reason(tool, rel, content):
     m = re.match(r"^---\n(.*?)\n---", content or "", re.S)
     if m and WRITTEN_BY_RE.search(m.group(1)):
         return None
-    return DENY_TEXT.format(top or "루트")
+    return DENY_TEXT.format(top or "the vault root")
 
 
 def backup(sid, rel, st):
@@ -271,7 +271,7 @@ def open_items_for(st):
         items += [l for l in result.splitlines() if l.startswith("[CRITICAL]") or l.startswith("[PENDING]")]
         try:
             if SESSION_LOG.stat().st_mtime < st["t0"]:
-                items.append("[PENDING] _session-log: 이 세션에서 위키를 썼지만 _session-log.md가 갱신되지 않음 — 최상단에 1줄")
+                items.append("[PENDING] _session-log: wiki edited in this session, prepend 1 line to _session-log.md")
         except OSError:
             pass
     return items
@@ -308,7 +308,7 @@ def main():
                 st["started"], st["t0"] = True, time.time()
                 first_run = True
             elif st["pending"]:
-                msg = "[wiki-lint] 직전 편집 점검 결과\n" + "\n".join(st["pending"])
+                msg = "[wiki-lint] Previous edit check\n" + "\n".join(st["pending"])
                 st["pending"] = []
         if first_run:
             prune_old(sid)
@@ -334,7 +334,7 @@ def main():
             if wiki:
                 result = run_lint("--changed", *wiki).rstrip()
                 lines = [l for l in result.splitlines() if l.strip()]
-                if len(lines) == 1 and "이상 없음" in lines[0]:
+                if len(lines) == 1 and lines[0].strip() == "[wiki-lint] OK":
                     lines = []
             if h == "antigravity":
                 st["pending"].extend(lines)
@@ -353,13 +353,13 @@ def main():
             if sync_msg:
                 items.extend(l for l in sync_msg.splitlines() if l.strip())
             if h == "antigravity":
-                st["pending"] = (["[wiki-lint] 턴 종료 시점 미해결 항목 (진행은 막지 않음)"] + items) if items else []
+                st["pending"] = (["[wiki-lint] Open items at turn end (non-blocking)"] + items) if items else []
             else:
                 st["pending"] = []
         if h == "antigravity":
             out_json({})
         elif items:
-            out_json({"systemMessage": "[wiki-lint] 이 세션에서 남은 항목(진행은 막지 않음):\n" + "\n".join(items)})
+            out_json({"systemMessage": "[wiki-lint] Remaining items in this session (non-blocking):\n" + "\n".join(items)})
         return 0
 
     print("[wiki-hook] unknown event: {}".format(event), file=sys.stderr)

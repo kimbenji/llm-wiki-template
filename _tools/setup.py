@@ -63,7 +63,7 @@ def setup_hooks(root: Path, python_exe: str, vault_name: str) -> None:
                             "type": "command",
                             "command": f"{claude_cmd} session-start",
                             "timeout": 20,
-                            "statusMessage": "wiki-lint: 세션 시작 요약",
+                            "statusMessage": "wiki-lint: session start summary",
                         }
                     ]
                 }
@@ -76,7 +76,7 @@ def setup_hooks(root: Path, python_exe: str, vault_name: str) -> None:
                             "type": "command",
                             "command": f"{claude_cmd} pre-write",
                             "timeout": 10,
-                            "statusMessage": "wiki-hook: 편집 전 백업·원본 보호",
+                            "statusMessage": "wiki-hook: pre-write backup & source protection",
                         }
                     ],
                 }
@@ -89,7 +89,7 @@ def setup_hooks(root: Path, python_exe: str, vault_name: str) -> None:
                             "type": "command",
                             "command": f"{claude_cmd} post-write",
                             "timeout": 20,
-                            "statusMessage": "wiki-lint: 편집 파일 점검",
+                            "statusMessage": "wiki-lint: check edited files",
                         }
                     ],
                 }
@@ -101,7 +101,7 @@ def setup_hooks(root: Path, python_exe: str, vault_name: str) -> None:
                             "type": "command",
                             "command": f"{claude_cmd} stop",
                             "timeout": 20,
-                            "statusMessage": "wiki-lint: 턴 종료 점검",
+                            "statusMessage": "wiki-lint: end-of-turn check",
                         }
                     ]
                 }
@@ -160,7 +160,7 @@ def main() -> int:
     git_installed = setup_git_pre_commit(ROOT, python_exe)
     print(f"[setup] root={ROOT}")
     print(f"[setup] hooks=.agents/hooks.json, .claude/settings.json (python={python_exe})")
-    print(f"[setup] git pre-commit={'installed' if git_installed else 'skipped (.git 없음)'}")
+    print(f"[setup] git pre-commit={'installed' if git_installed else 'skipped (no .git directory)'}")
     return 0
 
 

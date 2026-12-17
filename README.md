@@ -40,7 +40,7 @@ What `setup.py` configures automatically:
 ### 2. Verify the Setup
 
 ```bash
-# Run the deterministic unit test suite (40 tests)
+# Run the deterministic unit test suite
 python3 -I -B -m unittest discover -s _tools/tests -t _tools -v
 
 # Run full wiki integrity lint
@@ -69,10 +69,11 @@ Once a remote is configured, the agent hooks synchronize automatically:
 
 ## Built-in Quality & Learning Rules
 
-- **Source Reliability (`reliability`)**: Grades topics by the weakest verified source (`A` primary/official docs, `B` trusted institutions/media, `C` cross-checked secondary sources, `D` single source, plus `self` and `secret`). Marks `verified` stale after 180 days and isolates unverified claims in `## 미확인 주장` (never re-cited).
+- **Source Reliability (`reliability`)**: Grades topics by the weakest verified source (`A` primary/official docs, `B` trusted institutions/media, `C` cross-checked secondary sources, `D` single source, plus `self` and `secret`). Marks `verified` stale after 180 days and isolates unverified claims in `## Unverified Claims` (never re-cited).
 - **Capture Decision Gate**: Only proposes saving reusable knowledge graded `reliability: C` or higher, and blocks additions that would lower an existing topic's grade.
 - **Spaced-Repetition Internalization (`study_stage`)**: Opt-in active study track (`1` → `2` → `3` → `mastered` → `archived`) with a WIP cap (recommended 5, max 7) and 1-question-per-minute retrieval practice.
 - **Write & Commit Guards**: `pre-write` blocks creating new `.md` files in `raw/` or the vault root without `written-by: llm` and backs up edited files to `_tools/.backups/`. `pre_commit_guard.py` blocks API keys, private keys, `reliability: secret`, and configured `blocked_domains`.
+- **Language Policy**: Agent instructions and deterministic structural markers (`## Summary`, `> Source:`, `(unverified)`, `Correction:`) are standardized in English, while the agent adapts conversation prose to the user's language. Licensed under MIT (`LICENSE`).
 
 ---
 

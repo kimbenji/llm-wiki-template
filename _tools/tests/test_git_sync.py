@@ -49,7 +49,7 @@ class GitSyncTests(unittest.TestCase):
         fixture.put(self.mac_a, "_wiki/note-sync.md", "# Sync Note\n\nhello\n")
         r_push = fixture.run(self.mac_a, "_tools/git_sync.py", ["push"])
         self.assertEqual(r_push.returncode, 0, r_push.stdout + r_push.stderr)
-        self.assertIn("push 완료", r_push.stdout)
+        self.assertIn("committed and pushed", r_push.stdout)
 
         r_pull = fixture.run(self.mac_b, "_tools/git_sync.py", ["pull"])
         self.assertEqual(r_pull.returncode, 0, r_pull.stdout + r_pull.stderr)
@@ -63,13 +63,13 @@ class GitSyncTests(unittest.TestCase):
         fixture.put(self.mac_a, "_wiki/shared.md", "line from A\n")
         fixture.run(self.mac_a, "_tools/git_sync.py", ["push"])
 
-        # mac_b에서도 오프라인 상태에서 커밋된 변경이 있는 다중 기기 충돌 시나리오
+        # Multi-device conflict scenario: mac_b has committed offline edits
         fixture.put(self.mac_b, "_wiki/shared.md", "line from B\n")
         git(self.mac_b, "add", "_wiki/shared.md")
         git(self.mac_b, "commit", "-m", "local B")
         r_pull_b = fixture.run(self.mac_b, "_tools/git_sync.py", ["pull"])
         self.assertEqual(r_pull_b.returncode, 1)
-        self.assertIn("충돌 감지", r_pull_b.stdout)
+        self.assertIn("conflict detected", r_pull_b.stdout)
         self.assertFalse((self.mac_b / ".git/rebase-merge").exists())
         self.assertEqual((self.mac_b / "_wiki/shared.md").read_text(encoding="utf-8"), "line from B\n")
 
@@ -88,7 +88,7 @@ class GitSyncTests(unittest.TestCase):
         self.assertIn("SECRET_RELIABILITY", r2.stdout)
         (self.mac_a / "_wiki/topic-sec.md").unlink()
 
-        # 템플릿 기본 blocked_domains가 비어 있으므로 테스트용 도메인을 config에 주입
+        # Template default blocked_domains is empty, so inject a test domain into config
         import json
         cfg_path = self.mac_a / "_tools/wiki_config.json"
         cfg = json.loads(cfg_path.read_text(encoding="utf-8"))

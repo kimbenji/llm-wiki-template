@@ -6,16 +6,16 @@ filters:
     - '!note["superseded-by"]'
 properties:
   file.name:
-    displayName: 토픽
+    displayName: Topic
   note.study_stage:
-    displayName: 학습 단계
+    displayName: Study Stage
   note.next_review:
-    displayName: 다음 복습일
+    displayName: Next Review
   note.reliability:
-    displayName: 신뢰성 등급
+    displayName: Reliability
 views:
   - type: table
-    name: 내재화 진행 중 (WIP)
+    name: Active Study (WIP)
     filters:
       or:
         - study_stage == 1
@@ -33,7 +33,7 @@ views:
       - next_review
       - reliability
   - type: table
-    name: 졸업 및 장기 유지
+    name: Mastered & Archived
     filters:
       or:
         - study_stage == "mastered"

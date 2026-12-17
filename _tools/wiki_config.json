@@ -24,7 +24,8 @@
     "README.ko.md",
     "README.es.md",
     "README.zh.md",
-    "README.ja.md"
+    "README.ja.md",
+    "LICENSE"
   ],
   "daily_dir": "",
   "template_dir": "",
@@ -54,6 +55,7 @@
       "README.es.md",
       "README.zh.md",
       "README.ja.md",
+      "LICENSE",
       ".gitignore"
     ]
   }

@@ -65,19 +65,19 @@ class StudyTrackerTests(fixture.VaultCase):
         self.assertFalse(res3["suggest_enqueue"])
 
     def test_02_hit_supports_nfd_topic_name_and_custom_state_overrides(self):
-        korean_name = fixture.nfc("topic-한글")
-        fixture.write_topic(self.vault, TODAY, fixture.topic_spec(fixture.nfd("topic-한글")))
+        nfd_topic = fixture.nfc("topic-café")
+        fixture.write_topic(self.vault, TODAY, fixture.topic_spec(fixture.nfd("topic-café")))
         custom_state = self.vault / "_tools" / "custom_state.json"
         out = self.tracker_ok(
-            "hit", fixture.nfd("topic-한글"), "--today", TODAY.isoformat(),
+            "hit", fixture.nfd("topic-café"), "--today", TODAY.isoformat(),
             "--root", str(self.vault), "--state", str(custom_state),
         )
         res = json.loads(out)
-        self.assertEqual(res["topic"], korean_name)
+        self.assertEqual(res["topic"], nfd_topic)
         self.assertTrue(custom_state.exists())
 
         env_state = self.vault / "_tools" / "env_state.json"
-        out_env = self.tracker_ok("hit", korean_name, "--today", TODAY.isoformat(),
+        out_env = self.tracker_ok("hit", nfd_topic, "--today", TODAY.isoformat(),
                                   env_over={"WIKI_STUDY_STATE": str(env_state)})
         self.assertEqual(json.loads(out_env)["query_count"], 1)
         self.assertTrue(env_state.exists())
@@ -91,29 +91,29 @@ class StudyTrackerTests(fixture.VaultCase):
             "type: topic",
             "confidence: high",
             "tags:",
-            "  - 영역/테스트",
+            "  - domain/test",
             "# middle comment",
             "sources:",
-            '  - "[[노트A]]"',
+            '  - "[[café-note]]"',
             "---",
             "",
             "# topic-a",
             "",
-            "본문 그대로 유지",
+            "Keep body intact",
             "",
         ])
         fixture.put(self.vault, "_wiki/topic-a.md", original)
         out = self.tracker_ok("enqueue", "topic-a", "--today", "2026-10-25")
-        self.assertIn("등록 완료", out)
+        self.assertIn("Enqueued", out)
 
         updated = self.read_topic("topic-a")
         self.assertIn("# top comment\ncreated:", updated)
         self.assertIn("# middle comment\nsources:", updated)
         self.assertIn('study_stage: 1\nnext_review: "2026-10-26"\n---', updated)
-        self.assertTrue(updated.endswith("---\n\n# topic-a\n\n본문 그대로 유지\n"))
+        self.assertTrue(updated.endswith("---\n\n# topic-a\n\nKeep body intact\n"))
 
         already = self.tracker_ok("enqueue", "topic-a", "--today", "2026-10-30")
-        self.assertIn("이미 학습 중", already)
+        self.assertIn("Already in active study", already)
         self.assertEqual(self.read_topic("topic-a"), updated)
 
     def test_04_enqueue_warns_at_five_and_blocks_at_seven(self):
@@ -122,14 +122,14 @@ class StudyTrackerTests(fixture.VaultCase):
             self.tracker_ok("enqueue", name, "--today", TODAY.isoformat())
 
         warn_out = self.tracker_ok("enqueue", "topic-f", "--today", TODAY.isoformat())
-        self.assertIn("경고", warn_out)
-        self.assertIn("등록 완료", warn_out)
+        self.assertIn("[WARN]", warn_out)
+        self.assertIn("Enqueued", warn_out)
 
         self.tracker_ok("enqueue", "topic-g", "--today", TODAY.isoformat())
         before_h = self.read_topic("topic-h")
         blocked = self.tracker("enqueue", "topic-h", "--today", TODAY.isoformat())
         self.assertEqual(blocked.returncode, 1)
-        self.assertIn("차단", blocked.stdout)
+        self.assertIn("[BLOCKED]", blocked.stdout)
         for name in ["topic-a", "topic-b", "topic-c", "topic-d", "topic-e", "topic-f", "topic-g"]:
             self.assertIn(name, blocked.stdout)
         self.assertEqual(self.read_topic("topic-h"), before_h)
@@ -172,7 +172,7 @@ class StudyTrackerTests(fixture.VaultCase):
         fixture.write_topic(self.vault, TODAY, fixture.topic_spec("topic-g", extra={"study_stage": 2, "next_review": '"2026-10-30"'}))
         fixture.write_topic(self.vault, TODAY, fixture.topic_spec("topic-h", extra={"study_stage": '"mastered"', "next_review": '"2026-10-25"'}))
         warn_out = self.tracker_ok("fail", "topic-h", "--today", "2026-10-25")
-        self.assertIn("경고", warn_out)
+        self.assertIn("[WARN]", warn_out)
         self.assertIn('study_stage: "mastered"', self.read_topic("topic-h"))
         self.assertIn('next_review: "2026-11-01"', self.read_topic("topic-h"))
 
@@ -213,14 +213,26 @@ class StudyTrackerTests(fixture.VaultCase):
         self.assertEqual([d["topic"] for d in st["due"]], ["topic-c", "topic-b", "topic-a"])
 
         st_text = self.tracker_ok("status", "--today", TODAY.isoformat())
-        self.assertIn("WIP (Stage 1~3): 3개", st_text)
-        self.assertIn("기한 도래 (due): 3건", st_text)
+        self.assertIn("WIP (Stage 1-3): 3", st_text)
+        self.assertIn("Due: 3", st_text)
 
     def test_09_superseded_stub_rejected_and_updated_synced(self):
         self.rewrite_topic("topic-a", extra={"superseded-by": '"[[topic-b]]"'})
         res = self.tracker("enqueue", "topic-a", "--today", "2026-11-01")
         self.assertEqual(res.returncode, 1)
-        self.assertIn("대체된(superseded) 스텁", res.stderr)
+        self.assertIn("Superseded stub", res.stderr)
 
         self.tracker_ok("enqueue", "topic-b", "--today", "2026-11-05")
         self.assertIn('updated: "2026-11-05"', self.read_topic("topic-b"))
+
+    def test_10_stage3_pass_warns_only_when_my_judgment_missing(self):
+        self.rewrite_topic("topic-a", extra={"study_stage": 3, "next_review": '"2026-10-25"'}, judgment=None)
+        warn_out = self.tracker_ok("pass", "topic-a", "--today", "2026-10-25")
+        self.assertIn("[WARN]", warn_out)
+        self.assertIn("## My Judgment", warn_out)
+
+        self.rewrite_topic("topic-b", extra={"study_stage": 3, "next_review": '"2026-10-25"'},
+                           judgment=["- 2026-10-25: Verified in practice."])
+        clean_out = self.tracker_ok("pass", "topic-b", "--today", "2026-10-25")
+        self.assertNotIn("[WARN]", clean_out)
+        self.assertIn("Passed:", clean_out)

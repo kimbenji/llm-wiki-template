@@ -18,7 +18,7 @@ LINT = "_tools/wiki_lint.py"
 STUDY = "_tools/study_tracker.py"
 HOOK = "_tools/hooks/wiki_hook.py"
 SCRIPTS = (LINT, STUDY, HOOK, "_tools/wiki_config.py", "_tools/wiki_config.json", "_tools/git_sync.py", "_tools/hooks/pre_commit_guard.py")
-TEMPLATE = "3. 자원_Resources/39. 템플릿/데일리노트 템플릿.md"
+TEMPLATE = "3. Resources/39. Templates/daily-note-template.md"
 FILLER = 100
 OPEN = {}
 
@@ -76,26 +76,26 @@ def wiki_front(kind, today, extra=None):
 
 def topic_spec(name, **over):
     spec = dict(name=name, created="2026-09-01", confidence="medium", origin=None, sources=[],
-                callout="> 출처: 로컬 메모", detail=[], judgment=None, extra={}, unverified=None)
+                callout="> Source: local note", detail=[], judgment=None, extra={}, unverified=None)
     spec.update(over)
     return spec
 
 
 def base_topics():
     return [
-        topic_spec("topic-a", created="2026-06-10", confidence="high", sources=["[[노트A]]"],
-                   callout="> 출처: [[노트A]]"),
+        topic_spec("topic-a", created="2026-06-10", confidence="high", sources=["[[café-note]]"],
+                   callout="> Source: [[café-note]]"),
         topic_spec("topic-b", created="2026-07-10", confidence="high", sources=["[[qa]]"],
-                   callout="> 출처: [[qa]]"),
+                   callout="> Source: [[qa]]"),
         topic_spec("topic-c", created="2026-09-10", origin="borrowed", sources=["https://example.com/c"],
-                   callout="> 출처: https://example.com/c", detail=["참고 노트 [[ws]]"]),
-        topic_spec("topic-d", created="2026-10-20", confidence="high", origin="mine", sources=["[[노트A]]"],
-                   callout="> 출처: [[노트A]]", judgment=["내 판단 본문", "", "> 출처: [[노트A]]"]),
+                   callout="> Source: https://example.com/c", detail=["See note [[ws]]"]),
+        topic_spec("topic-d", created="2026-10-20", confidence="high", origin="mine", sources=["[[café-note]]"],
+                   callout="> Source: [[café-note]]", judgment=["My judgment prose", "", "> Source: [[café-note]]"]),
         topic_spec("topic-e", created="2026-09-15", origin="borrowed", sources=["https://example.com/e"],
-                   callout="> 출처: https://example.com/e", judgment=["출처 없는 판단 본문"]),
+                   callout="> Source: https://example.com/e", judgment=["Unattributed judgment prose"]),
         topic_spec("topic-f", created="2026-10-21", origin="borrowed", sources=["https://example.com/f"],
-                   callout="> 출처: https://example.com/f",
-                   detail=["현재 12건 처리", "참고 https://example.com/commit/abc1234def5678", "해시 `abc1234`"]),
+                   callout="> Source: https://example.com/f",
+                   detail=["Currently 12 items", "Ref https://example.com/commit/abc1234def5678", "Hash `abc1234`"]),
     ]
 
 
@@ -110,21 +110,21 @@ def topic_front(spec, today):
     if spec["origin"]:
         fields["origin"] = spec["origin"]
     fields.update(spec["extra"])
-    fields["tags"] = ["영역/테스트"]
+    fields["tags"] = ["domain/test"]
     fields["sources"] = [quote(s) for s in spec["sources"]]
     return front(fields)
 
 
 def topic_body(spec):
-    lines = ["", "# " + spec["name"], "", "> 테스트 토픽", "", "## 핵심 요약", "", "- 요약 문장", "",
-             "## 상세", "", spec["callout"], ""]
+    lines = ["", "# " + spec["name"], "", "> Test topic", "", "## Summary", "", "- Summary bullet", "",
+             "## Details", "", spec["callout"], ""]
     lines += spec["detail"]
-    lines += ["본문 채움 {}".format(i) for i in range(FILLER)]
+    lines += ["Filler line {}".format(i) for i in range(FILLER)]
     if spec["judgment"]:
-        lines += ["", "## 내 판단", ""] + spec["judgment"]
+        lines += ["", "## My Judgment", ""] + spec["judgment"]
     if spec["unverified"] is not None:
-        lines += ["", "## 미확인 주장", ""] + spec["unverified"]
-    lines += ["", "## 출처", "", "- 출처 정리", "", "## 관련 토픽", "", "- 없음", ""]
+        lines += ["", "## Unverified Claims", ""] + spec["unverified"]
+    lines += ["", "## Sources", "", "- Source list", "", "## Related Topics", "", "- None", ""]
     return "\n".join(lines)
 
 
@@ -137,7 +137,7 @@ def write_topic(root, today, spec):
 
 
 def index_page(today, names):
-    lines = ["", "# LLM Wiki Index", "", "## 운영 및 스키마", "", "- [[_schema]]", "- [[_session-log]]", "",
+    lines = ["", "# LLM Wiki Index", "", "## Operations & Schema", "", "- [[_schema]]", "- [[_session-log]]", "",
              "## MOC", "", "- [[moc-test]]", "", "## Digest", "", "- [[digest-2026-08]]", "", "## Topic Pages", ""]
     lines += ["- [[{}]]".format(n) for n in names] + [""]
     return wiki_front("index", today) + "\n".join(lines)
@@ -145,17 +145,17 @@ def index_page(today, names):
 
 def moc_page(today, names):
     lines = ["", "# MOC Test", ""] + ["- [[{}]]".format(n) for n in names] + [""]
-    return wiki_front("moc", today, {"tags": ["영역/테스트"]}) + "\n".join(lines)
+    return wiki_front("moc", today, {"tags": ["domain/test"]}) + "\n".join(lines)
 
 
 def digest_page(today):
-    extra = {"covers": '["2026-06", "2026-07"]', "tags": ["영역/테스트"]}
-    return wiki_front("digest", today, extra) + "\n# Digest 2026-08\n\n요약 한 줄\n"
+    extra = {"covers": '["2026-06", "2026-07"]', "tags": ["domain/test"]}
+    return wiki_front("digest", today, extra) + "\n# Digest 2026-08\n\nOne-line summary\n"
 
 
 def log_page(today):
-    entries = ["- **{}** | 테스트 | 오래된 기록".format(back(today, 31).isoformat()),
-               "- **{}** | 테스트 | 최근 기록".format(back(today, 29).isoformat())]
+    entries = ["- **{}** | test | old entry".format(back(today, 31).isoformat()),
+               "- **{}** | test | recent entry".format(back(today, 29).isoformat())]
     return wiki_front("log", today) + "\n# Session Log\n\n" + "\n".join(entries) + "\n"
 
 
@@ -171,7 +171,7 @@ class Builder:
 def build_wiki(b):
     names = [s["name"] for s in base_topics()]
     b.put("_wiki/_index.md", index_page(b.today, names))
-    b.put("_wiki/_schema.md", wiki_front("schema", b.today) + "\n테스트 스키마 한 줄\n")
+    b.put("_wiki/_schema.md", wiki_front("schema", b.today) + "\nTest schema line\n")
     b.put("_wiki/moc-test.md", moc_page(b.today, names))
     b.put("_wiki/_session-log.md", log_page(b.today))
     b.put("_wiki/digest-2026-08.md", digest_page(b.today))
@@ -181,21 +181,21 @@ def build_wiki(b):
 
 def daily_rel(today, days):
     day = back(today, days)
-    return "6. 일간노트/{}/{}.md".format(day.strftime("%Y-%m"), day.isoformat())
+    return "6. Daily/{}/{}.md".format(day.strftime("%Y-%m"), day.isoformat())
 
 
 def daily_front(today, days):
-    return front({"created": quote(back(today, days).isoformat()), "tags": ["영역/지식관리"]})
+    return front({"created": quote(back(today, days).isoformat()), "tags": ["domain/knowledge-management"]})
 
 
 def dss_block():
-    lines = ["<!-- dss:auto:10:start -->", "##### 10시", "- 10:05 자동 요약 한 줄", "자동 기록 본문",
+    lines = ["<!-- dss:auto:10:start -->", "##### 10:00", "- 10:05 Auto summary line", "Auto body line",
              "<!-- dss:auto:10:end -->", ""]
     return "\n".join(lines)
 
 
 def live_template():
-    return "# Daily\n\n## 할 일\n"
+    return "# Daily\n\n## Todo\n"
 
 
 def template_daily(today, days):
@@ -204,8 +204,8 @@ def template_daily(today, days):
 
 def build_dailies(b):
     b.put(daily_rel(b.today, 1), daily_front(b.today, 1) + dss_block(), 1)
-    b.put(daily_rel(b.today, 2), daily_front(b.today, 2) + "재현: [[topic-d]]\n", 2)
-    b.put(daily_rel(b.today, 3), template_daily(b.today, 3) + "\n- 사람이 쓴 한 줄\n", 3)
+    b.put(daily_rel(b.today, 2), daily_front(b.today, 2) + "Recall: [[topic-d]]\n", 2)
+    b.put(daily_rel(b.today, 3), template_daily(b.today, 3) + "\n- Human-authored line\n", 3)
 
 
 def human_note(line):
@@ -213,20 +213,21 @@ def human_note(line):
 
 
 def build_notes(b):
-    b.put("raw/" + nfd("노트A") + ".md", human_note("사람이 쓴 원본 메모"), 1)
-    b.put("raw/" + nfd("하위폴더") + "/note-nfd-dir.md", human_note("하위 폴더에 사람이 쓴 한 줄"), 0)
-    b.put("raw/note-res.md", human_note("raw 폴더에 사람이 쓴 한 줄"), 0)
-    b.put("raw/llm-note.md", front({"written-by": "llm"}) + "LLM이 쓴 한 줄\n", 0)
-    b.put("raw/old.md", "오래된 메모\n", 15)
-    b.put("raw/sig-질답.md", front({"created": quote("2026-10-20")}) + "## 질문\n\n> q\n\n## 답변 요약\n\n> a\n", 0)
-    b.put("raw/marked-qa.md", front({"written-by": "llm"}) + "## 질문\n\n> q\n", 0)
+    # Deliberately store NFD-decomposed Unicode filenames to verify macOS APFS/HFS+ normalization
+    b.put("raw/" + nfd("café-note") + ".md", human_note("Human-authored raw note"), 1)
+    b.put("raw/" + nfd("résumé-dir") + "/note-nfd-dir.md", human_note("Human line in NFD subfolder"), 0)
+    b.put("raw/note-res.md", human_note("Human line in raw folder"), 0)
+    b.put("raw/llm-note.md", front({"written-by": "llm"}) + "LLM-authored line\n", 0)
+    b.put("raw/old.md", "Old note\n", 15)
+    b.put("raw/sig-qa.md", front({"created": quote("2026-10-20")}) + "## Question\n\n> q\n\n## Answer\n\n> a\n", 0)
+    b.put("raw/marked-qa.md", front({"written-by": "llm"}) + "## Question\n\n> q\n", 0)
 
 
 def build_support(b):
-    b.put("_sources-llm/qa.md", "질답 요약\n", 1)
-    b.put("_workspace/ws.md", "작업 공간 산출물\n", 1)
-    b.put("leak.md", "루트에 새어 나온 노트\n", 0)
-    b.put("AGENTS.md", "# 지침\n\n한 줄\n", 0)
+    b.put("_sources-llm/qa.md", "Q&A summary\n", 1)
+    b.put("_workspace/ws.md", "Workspace artifact\n", 1)
+    b.put("leak.md", "Note leaked in root\n", 0)
+    b.put("AGENTS.md", "# Instructions\n\nOne line\n", 0)
 
 
 def copy_scripts(root):
