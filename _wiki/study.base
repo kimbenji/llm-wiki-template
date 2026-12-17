@@ -1,0 +1,48 @@
+filters:
+  and:
+    - file.ext == "md"
+    - file.inFolder("_wiki")
+    - type == "topic"
+    - '!note["superseded-by"]'
+properties:
+  file.name:
+    displayName: 토픽
+  note.study_stage:
+    displayName: 학습 단계
+  note.next_review:
+    displayName: 다음 복습일
+  note.reliability:
+    displayName: 신뢰성 등급
+views:
+  - type: table
+    name: 내재화 진행 중 (WIP)
+    filters:
+      or:
+        - study_stage == 1
+        - study_stage == 2
+        - study_stage == 3
+        - study_stage == "1"
+        - study_stage == "2"
+        - study_stage == "3"
+    groupBy:
+      property: study_stage
+      direction: ASC
+    order:
+      - file.name
+      - study_stage
+      - next_review
+      - reliability
+  - type: table
+    name: 졸업 및 장기 유지
+    filters:
+      or:
+        - study_stage == "mastered"
+        - study_stage == "archived"
+    groupBy:
+      property: study_stage
+      direction: DESC
+    order:
+      - file.name
+      - study_stage
+      - next_review
+      - reliability

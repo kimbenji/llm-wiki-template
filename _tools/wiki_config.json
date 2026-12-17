@@ -1,0 +1,52 @@
+{
+  "vault_name": "my-llm-wiki",
+  "wiki_dir": "_wiki",
+  "human_dirs": [
+    "raw"
+  ],
+  "clip_prefixes": [
+    "raw/clippings"
+  ],
+  "archive_dirs": [],
+  "llm_dirs": [
+    "_sources-llm"
+  ],
+  "workspace_dirs": [
+    "_workspace"
+  ],
+  "deny_tops": [
+    "raw"
+  ],
+  "root_allow": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md"
+  ],
+  "daily_dir": "",
+  "template_dir": "",
+  "focus_hours": [],
+  "workspace_exempt_prefixes": [
+    "_workspace/audit/"
+  ],
+  "blocked_domains": [],
+  "git_sync": {
+    "enabled": true,
+    "remote": "origin",
+    "branch": "main",
+    "auto_pull_on_start": true,
+    "auto_push_on_stop": true,
+    "timeout_sec": 15,
+    "allowed_paths": [
+      "_wiki",
+      "_sources-llm",
+      "raw",
+      "_tools",
+      ".agents",
+      ".claude",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "README.md",
+      ".gitignore"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+.DS_Store
+__pycache__/
+*.pyc
+_tools/.state/
+_tools/.backups/
+_tools/.study_state.json
+.agents/hooks.json
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache
+.claude/settings.local.json

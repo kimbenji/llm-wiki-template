@@ -1,0 +1,43 @@
+filters:
+  and:
+    - file.ext == "md"
+    - file.inFolder("_wiki")
+    - type == "topic"
+    - '!note["superseded-by"]'
+properties:
+  file.name:
+    displayName: 토픽
+  note.reliability:
+    displayName: 신뢰성 등급
+  note.unverified:
+    displayName: 미확인 주장 수
+  note.verified:
+    displayName: 출처 대조일
+  note.confidence:
+    displayName: 근거 구조 등급
+views:
+  - type: table
+    name: 등급별 토픽
+    groupBy:
+      property: reliability
+      direction: ASC
+    order:
+      - file.name
+      - reliability
+      - unverified
+      - verified
+      - confidence
+  - type: table
+    name: 주의가 필요한 토픽 (D 등급 또는 미확인 주장 있음)
+    filters:
+      or:
+        - reliability == "D"
+        - unverified > 0
+    groupBy:
+      property: reliability
+      direction: DESC
+    order:
+      - file.name
+      - reliability
+      - unverified
+      - verified
