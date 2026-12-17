@@ -53,7 +53,7 @@ Not every Topic needs spaced repetition. Topics split into two tracks:
   1. The user explicitly requests enrolling the topic, or
   2. The user writes `## My Judgment` or accepts an enrollment suggestion after repeat queries (`query_count >= 2`).
 - **WIP limit**: Keep concurrent `learning` topics (`study_stage` `1`–`3`) at **5 recommended (7 maximum)**.
-- **3-stage graduation & maintenance**: `Stage 1` (`D+1`: 1–2 line core mechanism) → `Stage 2` (`D+7`: 1 practical pitfall/trade-off) → `Stage 3` (`D+21`: real-world applicability judgment). Passing Stage 3 (or early practical graduation) records the user's dated answer directly under `## My Judgment` (optional `raw/` note with `Recall: [[topic]]`), promotes to `study_stage: mastered` (`next_review: +90d`), and frees a WIP slot. Passing `mastered` extends to `+180d`, or choosing `"fully mastered"` moves it to `archived`. View status in `[[study.base]]`.
+- **3-stage graduation & maintenance**: `Stage 1` (`D+1`: 1–2 line core mechanism) → `Stage 2` (`D+7`: 1 practical pitfall/trade-off) → `Stage 3` (`D+21`: real-world applicability judgment). Passing Stage 3 records the user's dated answer directly under `## My Judgment` (copy to a `raw/` note with `Recall: [[topic]]` if the user asks), promotes to `study_stage: mastered` (`next_review: +90d`), and frees a WIP slot. Passing `mastered` extends to `+180d`, or choosing `"fully mastered"` moves it to `archived`. View status in `[[study.base]]`.
 
 ---
 
@@ -390,7 +390,7 @@ superseded-by: "[[topic-...]]" # Optional stub pointer after merge
   - Lint: `no_reliability`, `reliability_over_wiki`, `unverified_inline`, `unverified_count` emit `WARNING`; missing or >180d `verified` (`reliability_stale`) emits `INFO`.
 - `study_stage` / `next_review`: Optional fields for Active Study topics (§0-4; omitted on reference topics).
   - `study_stage`: `1` | `2` | `3` | `mastered` | `archived`. `next_review`: `"YYYY-MM-DD"` for `1`–`3` and `mastered`; omitted for `archived`.
-  - Path: `1` (`D+1`) → `2` (`D+7`) → `3` (`D+21`) → record `## My Judgment` (optional `raw/` note `Recall: [[topic]]`) → `mastered` (`+90d`, then `+180d`, or `archived` on `"fully mastered"`). Failed recall resets to `1` (`+1d`).
+  - Path: `1` (`D+1`) → `2` (`D+7`) → `3` (`D+21`) → record `## My Judgment` (copy to a `raw/` note with `Recall: [[topic]]` if the user asks) → `mastered` (`+90d`, then `+180d`, or `archived` on `"fully mastered"`). Failed recall resets to `1` (`+1d`).
   - WIP cap for `learning` (`1`–`3`): 5 recommended (7 max). Manage via `[[study.base]]`, `_tools/study_tracker.py`, and `wiki-study`.
   - Lint: `study_meta` and `study_wip_over` emit `WARNING`.
 - `written-by: llm`: Required frontmatter if an LLM exception note is intentionally placed in `raw/` or the vault root; otherwise `pre-write` denies creation.

@@ -48,11 +48,17 @@ VERIFY_STALE_DAYS = 180
 STUDY_STAGES = {"1", "2", "3", "mastered", "archived"}
 STUDY_LEARNING = {"1", "2", "3"}
 STUDY_WIP_MAX = 7
-REQ_SECTIONS = ["## Summary", "## Details", "## Sources", "## Related Topics"]
+REQUIRED_HEADINGS = {
+    "## Summary": "## 핵심 요약",
+    "## Details": "## 상세",
+    "## Sources": "## 출처",
+    "## Related Topics": "## 관련 토픽",
+}
 LINKABLE_EXTS = (".base", ".canvas")
-JUDGMENT_SECTION = "## My Judgment"
+JUDGMENT_RE = re.compile(r"^## (?:My Judgment|내 판단)[ \t]*$(.*?)(?=^## |\Z)", re.M | re.S)
 UNVERIFIED_SECTION = "## Unverified Claims"
-UNVERIFIED_MARK = "(unverified)"
+UNVERIFIED_SECTION_RE = re.compile(r"^## (?:Unverified Claims|미확인 주장)[ \t]*$(.*?)(?=^## |\Z)", re.M | re.S)
+UNVERIFIED_MARK_RE = re.compile(r"\((?:unverified|미확인)\)")
 RELIABILITY_RANK = {"A": 4, "B": 3, "C": 2, "D": 1}
 RELIABILITY_VALUES = set(RELIABILITY_RANK) | {"self", "secret"}
 RELIABILITY_AS_SOURCE = dict(RELIABILITY_RANK, secret=RELIABILITY_RANK["D"])
@@ -65,10 +71,10 @@ FENCE_RE = re.compile(r"```.*?```", re.S)
 CODESPAN_RE = re.compile(r"`[^`\n]*`")
 URL_RE = re.compile(r"https?://\S+")
 DSS_RE = re.compile(r"<!--\s*dss:auto:[^>]*:start\s*-->.*?<!--\s*dss:auto:[^>]*:end\s*-->", re.S)
-LLM_SECTION_RE = re.compile(r"^#### (?:Claude Code|Agent) Session[ \t]*$.*?(?=^#{1,4} |\Z)", re.M | re.S)
+LLM_SECTION_RE = re.compile(r"^#### (?:(?:Claude Code|Agent) Session|Claude Code 세션)[ \t]*$.*?(?=^#{1,4} |\Z)", re.M | re.S)
 LOG_ENTRY_RE = re.compile(r"^- \*\*(\d{4}-\d{2}-\d{2})", re.M)
 DATE_IN_NAME_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
-CALLOUT_RE = re.compile(r"^>\s*Source:", re.M)
+CALLOUT_RE = re.compile(r"^>[ \t]*(?:Source:|출처\b)", re.M)
 EMPTY_ITEM_RE = re.compile(r"(?:[-*]|\d+\.)\s*(?:\[[ xX]\])?")
 WORKSPACE_EXEMPT_PREFIXES = tuple(CFG.get("workspace_exempt_prefixes", ()))
 _HEAD = {}
@@ -264,13 +270,10 @@ def prepare_pages(pages, names):
         p["reach"] = reachable_classes(p["wiki_refs"], pages, {n})
 
 
-def section_text(body, heading):
-    m = re.search("^" + re.escape(heading) + r"[ \t]*$(.*?)(?=^## |\Z)", body, re.M | re.S)
-    return m.group(1).strip() if m else None
-
-
-def judgment_text(body):
-    return section_text(body, JUDGMENT_SECTION)
+def missing_required_headings(body):
+    headings = {line.rstrip() for line in body.splitlines() if line.startswith("## ")}
+    return [current for current, legacy in REQUIRED_HEADINGS.items()
+            if current not in headings and legacy not in headings]
 
 
 def template_lines():
@@ -437,11 +440,11 @@ def check_links(n, p, names, pages, F):
 def check_provenance(n, p, F):
     if p["kind"] != "topic" or not p["fm"] or p["fm"].get("superseded-by"):
         return
-    jt = judgment_text(p["body"])
+    has_judgment = any(text.strip() for text in JUDGMENT_RE.findall(p["body"]))
     stored = p["fm"].get("origin")
-    if stored == "mine" and not jt:
+    if stored == "mine" and not has_judgment:
         F.add("WARNING", "origin_mismatch", n, "origin: mine is set but ## My Judgment is empty")
-    p["judgment"] = bool(jt)
+    p["judgment"] = has_judgment
 
 
 def check_reliability(n, p, today, F):
@@ -461,11 +464,12 @@ def check_reliability(n, p, today, F):
         F.add("INFO", "reliability_stale", n, "reliability is set but verified date is missing")
     elif (today - vd).days > VERIFY_STALE_DAYS:
         F.add("INFO", "reliability_stale", n, "verified {} ({}d > {})".format(vd, (today - vd).days, VERIFY_STALE_DAYS))
-    section = section_text(p["body"], UNVERIFIED_SECTION) or ""
-    inline = p["body"].replace(section, "").count(UNVERIFIED_MARK)
+    body = p["body"]
+    sections = UNVERIFIED_SECTION_RE.findall(body)
+    inline = len(UNVERIFIED_MARK_RE.findall(UNVERIFIED_SECTION_RE.sub("", body)))
     if inline:
-        F.add("WARNING", "unverified_inline", n, "{} {} item(s) outside `{}`".format(UNVERIFIED_MARK, inline, UNVERIFIED_SECTION))
-    claims = len(CLAIM_ITEM_RE.findall(section))
+        F.add("WARNING", "unverified_inline", n, "(unverified) {} item(s) outside `{}`".format(inline, UNVERIFIED_SECTION))
+    claims = sum(len(CLAIM_ITEM_RE.findall(section)) for section in sections)
     stored = p["fm"].get("unverified", 0)
     if str(stored) != str(claims):
         F.add("WARNING", "unverified_count", n, "unverified {} != `{}` items {}".format(stored, UNVERIFIED_SECTION, claims))
@@ -572,7 +576,7 @@ def compute_metrics(pages, notes, referenced, today):
         l for l in log_lines
         if l.startswith("- **") and (lambda d: d is not None and 0 <= (today - d).days <= 30)(parse_date(l[4:14]))
     ]
-    m5_fixes = sum(1 for l in recent_logs if "Correction:" in l)
+    m5_fixes = sum(1 for l in recent_logs if "Correction:" in l or "정정:" in l)
 
     llm_notes = [n for n in notes.values() if n["layer"] == "llm"]
     llm_ref = sum(1 for n in llm_notes if n["name"] in referenced)
@@ -652,7 +656,7 @@ def analyze(pages, names, notes, today, tmpl):
         if lim and p["body_lines"] > lim:
             F.add("CRITICAL", "over_limit", n, "body {} lines > {}".format(p["body_lines"], lim))
         if k == "topic":
-            missing = [s for s in REQ_SECTIONS if not re.search("^" + re.escape(s) + r"\s*$", p["body"], re.M)]
+            missing = missing_required_headings(p["body"])
             if missing:
                 F.add("CRITICAL", "missing_section", n, "missing: " + ", ".join(missing))
             if p["fm"] and not p["fm"].get("sources"):
@@ -875,7 +879,7 @@ def check_changed(paths, pages, names, today):
         if pg["fm_error"]:
             F.add("CRITICAL", "frontmatter", n, pg["fm_error"])
         if k == "topic":
-            missing = [s for s in REQ_SECTIONS if not re.search("^" + re.escape(s) + r"\s*$", pg["body"], re.M)]
+            missing = missing_required_headings(pg["body"])
             if missing:
                 F.add("CRITICAL", "missing_section", n, "missing: " + ", ".join(missing))
             if pg["fm"] and not pg["fm"].get("sources"):

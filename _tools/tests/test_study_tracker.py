@@ -236,3 +236,11 @@ class StudyTrackerTests(fixture.VaultCase):
         clean_out = self.tracker_ok("pass", "topic-b", "--today", "2026-10-25")
         self.assertNotIn("[WARN]", clean_out)
         self.assertIn("Passed:", clean_out)
+
+    def test_stage3_pass_recognizes_legacy_judgment_without_rewriting_it(self):
+        path = self.rewrite_topic("topic-a", extra={"study_stage": 3}, judgment=["- 실제로 적용했다."])
+        text = path.read_text(encoding="utf-8").replace("## My Judgment", "## 내 판단")
+        path.write_text(text, encoding="utf-8")
+        out = self.tracker_ok("pass", "topic-a", "--today", TODAY.isoformat())
+        self.assertNotIn("[WARN]", out)
+        self.assertEqual(self.read_topic("topic-a").split("\n---\n", 1)[1], text.split("\n---\n", 1)[1])

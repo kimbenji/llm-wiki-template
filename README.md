@@ -73,7 +73,7 @@ Once a remote is configured, the agent hooks synchronize automatically:
 - **Capture Decision Gate**: Only proposes saving reusable knowledge graded `reliability: C` or higher, and blocks additions that would lower an existing topic's grade.
 - **Spaced-Repetition Internalization (`study_stage`)**: Opt-in active study track (`1` → `2` → `3` → `mastered` → `archived`) with a WIP cap (recommended 5, max 7) and 1-question-per-minute retrieval practice.
 - **Write & Commit Guards**: `pre-write` blocks creating new `.md` files in `raw/` or the vault root without `written-by: llm` and backs up edited files to `_tools/.backups/`. `pre_commit_guard.py` blocks API keys, private keys, `reliability: secret`, and configured `blocked_domains`.
-- **Language Policy**: Agent instructions and deterministic structural markers (`## Summary`, `> Source:`, `(unverified)`, `Correction:`) are standardized in English, while the agent adapts conversation prose to the user's language. Licensed under MIT (`LICENSE`).
+- **Language Policy**: Agent instructions are in English. New notes use English structural markers such as `## Summary`, `> Source:`, `(unverified)`, and `Correction:`. The agent uses your language for prose. Existing Korean topic headings, source and unverified markers, correction entries, and agent session headings can be kept as written. Licensed under MIT (`LICENSE`).
 
 ---
 

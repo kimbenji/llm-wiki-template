@@ -366,8 +366,8 @@ def enqueue_topic(
 
 
 def _has_judgment_content(text: str) -> bool:
-    m = re.search(r"^## My Judgment[ \t]*$(.*?)(?=^## |\Z)", text, re.M | re.S)
-    return bool(m and m.group(1).strip())
+    sections = re.findall(r"^## (?:My Judgment|내 판단)[ \t]*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return any(section.strip() for section in sections)
 
 
 def pass_topic(

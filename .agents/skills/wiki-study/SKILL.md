@@ -33,8 +33,6 @@ Read the selected `topic-*.md` **without summarizing the answer beforehand**, an
 | `3` | `D+21` | **Real-world judgment**: State when/how you would apply or reject this in your own work |
 | `mastered` | `D+90` / `D+180` | **Quick check + exit option**: Confirm the key criterion in 1 line (offer `"fully mastered"` to archive if no longer needed) |
 
-- If a user in Stage 1 or 2 gives a concrete real-world application answer and asks to graduate early, evaluate against Stage 3 criteria (`## My Judgment` + optional `raw/` note with `Recall: [[topic]]`).
-
 ## 3. Evaluate Answer & Transition State (Step 3)
 
 Verify the user's answer against the Topic's sources.
@@ -45,8 +43,8 @@ Verify the user's answer against the Topic's sources.
   - Run `python3 -I -B _tools/study_tracker.py pass <topic>` (`study_stage: 2`, `next_review: +7d`).
 - **`Stage 2` pass**:
   - Run `python3 -I -B _tools/study_tracker.py pass <topic>` (`study_stage: 3`, `next_review: +21d`).
-- **`Stage 3` pass (or early graduation)**:
-  1. **Record `## My Judgment` directly**: Place `## My Judgment` right after `## Summary` and record the user's own judgment sentence with the date (**never mix in LLM polishing, analysis, or summaries**). Optionally also save to a `raw/` note with `Recall: [[topic-...]]` and cite `> Source: [[note-name]]`.
+- **`Stage 3` pass**:
+  1. **Record `## My Judgment` directly**: Place `## My Judgment` right after `## Summary` and record the user's own judgment sentence with the date (**never mix in LLM polishing, analysis, or summaries**). If the user asks, copy their exact words to a `raw/` note with `Recall: [[topic-...]]` and cite `> Source: [[note-name]]`.
   2. **Optional `origin`**: Only set `origin: mine` if the topic uses the legacy `origin` field and also has a `raw/` recall note.
   3. **Transition tracker**: Run `python3 -I -B _tools/study_tracker.py pass <topic>` (`study_stage: mastered`, `next_review: +90d`, frees a WIP slot).
 - **`mastered` pass**:

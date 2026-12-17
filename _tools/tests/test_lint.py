@@ -245,10 +245,45 @@ class LintTests(fixture.VaultCase):
         log_path.write_text(
             fixture.wiki_front("log", fixture.TODAY)
             + "\n# Session Log\n\n"
-            + "- **{}** | test | Correction: fixed citation in [[topic-a]]\n".format(fixture.TODAY.isoformat()),
+            + f"- **{fixture.TODAY}** | test | Correction: fixed citation in [[topic-a]]\n"
+            + f"- **{fixture.TODAY}** | test | 정정: 출처 수정\n",
             encoding="utf-8",
         )
         data = self.lint_json()
-        self.assertEqual(data["stats"]["metrics"]["m5_fixes"], 1)
+        self.assertEqual(data["stats"]["metrics"]["m5_fixes"], 2)
         out = fixture.checked_stdout(fixture.run(self.vault, fixture.LINT, ["--metrics", "--today", fixture.TODAY.isoformat()]))
-        self.assertIn("M5 Correction Signal (30d) | 1/", out)
+        self.assertIn("M5 Correction Signal (30d) | 2/", out)
+
+    def test_legacy_topic_matches_english_in_full_and_changed_lint(self):
+        path = self.rewrite_topic(
+            "topic-a", origin="mine", judgment=["- A dated decision."],
+            extra={"reliability": "A", "verified": '"2026-10-20"', "unverified": 1},
+            unverified=["- Check the source (unverified)"],
+        )
+        rel = "_wiki/topic-a.md"
+        english = path.read_text(encoding="utf-8")
+        findings = self.lint_json()["findings"]
+        changed = fixture.lint_changed(self.vault, [rel])
+        korean = english
+        for current, legacy in (
+            ("## Summary", "## 핵심 요약"), ("## Details", "## 상세"),
+            ("## Sources", "## 출처"), ("## Related Topics", "## 관련 토픽"),
+            ("## My Judgment", "## 내 판단"), ("## Unverified Claims", "## 미확인 주장"),
+            ("(unverified)", "(미확인)"), ("> Source:", "> 출처:"),
+        ):
+            korean = korean.replace(current, legacy)
+        path.write_text(korean, encoding="utf-8")
+        self.assertEqual(self.lint_json()["findings"], findings)
+        self.assertEqual(fixture.lint_changed(self.vault, [rel]), changed)
+
+        path.write_text(korean.replace("- Summary bullet", "- Claim (미확인)"), encoding="utf-8")
+        self.assertIn("1 item(s)", fixture.single(self.lint_json(), "unverified_inline", "topic-a")["msg"])
+
+    def test_legacy_and_current_agent_sections_exclude_only_agent_text(self):
+        for name, heading in (("legacy", "Claude Code 세션"), ("current", "Agent Session")):
+            body = f"#### {heading}\nAgent line\n#### Notes\nHuman line\n"
+            fixture.put(self.vault, f"raw/{name}.md", body, fixture.stamp(fixture.TODAY))
+        data = self.lint_json()
+        for name in ("legacy", "current"):
+            entry = fixture.queue_entry(data, name)
+            self.assertEqual((entry["lines"], entry["sample"]), (1, "Human line"))
