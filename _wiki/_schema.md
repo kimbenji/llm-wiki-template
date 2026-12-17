@@ -48,12 +48,12 @@ Raw sources are classified by author into Human (`H`), External (`X`), and LLM (
 
 Not every Topic needs spaced repetition. Topics split into two tracks:
 
-- **Reference track (default)**: `study_stage` is omitted. Serves as on-demand lookup without review nudges.
+- **Reference track (default)**: `study_stage` is omitted. Serves as on-demand lookup without `[Review Due]` nudges.
 - **Active Study track**: Opt-in for core topics worth internalizing. Entered when:
   1. The user explicitly requests enrolling the topic, or
   2. The user writes `## My Judgment` or accepts an enrollment suggestion after repeat queries (`query_count >= 2`).
 - **WIP limit**: Keep concurrent `learning` topics (`study_stage` `1`–`3`) at **5 recommended (7 maximum)**.
-- **3-stage graduation & maintenance**: `Stage 1` (`D+1`: 1–2 line core mechanism) → `Stage 2` (`D+7`: 1 practical pitfall/trade-off) → `Stage 3` (`D+21`: real-world applicability judgment). Passing Stage 3 records the user's dated answer directly under `## My Judgment` (copy to a `raw/` note with `Recall: [[topic]]` if the user asks), promotes to `study_stage: mastered` (`next_review: +90d`), and frees a WIP slot. Passing `mastered` extends to `+180d`, or choosing `"fully mastered"` moves it to `archived`. View status in `[[study.base]]`.
+- **3-stage graduation & maintenance**: `Stage 1` (`D+1`: 1–2 line core mechanism) → `Stage 2` (`D+7`: 1 practical pitfall/trade-off) → `Stage 3` (`D+21`: real-world applicability judgment). Passing Stage 3 (or early practical graduation) records the user's dated answer directly under `## My Judgment` (copy to a `raw/` note with `Recall: [[topic]]` if the user asks), promotes to `study_stage: mastered` (`next_review: +90d`), and frees a WIP slot. For early graduation, record `## My Judgment` first, then run `study_tracker.py pass` repeatedly until the stage reads `mastered`. Passing `mastered` extends to `+180d`, or choosing `"fully mastered"` moves it to `archived`. View status in `[[study.base]]`.
 
 ---
 
@@ -63,7 +63,7 @@ Not every Topic needs spaced repetition. Topics split into two tracks:
 _wiki/
 ├── _schema.md          <- This file: canonical schema and invariants
 ├── _index.md           <- Full wiki index
-├── _session-log.md     <- Agent session log (1 line per edit session)
+├── _session-log.md     <- Agent session log (1 line per task)
 ├── moc-*.md            <- Maps of Content (domain knowledge maps)
 ├── topic-*.md          <- Synthesized topic pages
 └── digest-*.md         <- Periodic summary digests
@@ -79,7 +79,7 @@ _wiki/
 
 | Item | Rule |
 |---|---|
-| Filename | `moc-{domain}.md` (kebab-case) |
+| Filename | `moc-{domain}.md` (kebab-case; non-ASCII letters such as Korean are allowed) |
 | Role | Map linking all Topic pages and key sources in a domain |
 | Structure | Grouped `[[wikilink]]` lists with a 1-line description per link |
 | Updated | Whenever a new Topic is created or key sources are added |
@@ -89,12 +89,12 @@ _wiki/
 
 | Item | Rule |
 |---|---|
-| Filename | `topic-{subject}.md` (kebab-case) |
+| Filename | `topic-{subject}.md` (kebab-case; non-ASCII letters such as Korean are allowed) |
 | Role | Synthesize knowledge from multiple sources into one coherent page |
 | Required sections | `## Summary`, `## Details`, `## Sources`, `## Related Topics` |
 | Optional section (`## My Judgment`) | Placed right after `## Summary`. Strictly human-authored sentences with dates (add `> Source:` if backed by a raw note). Put LLM analysis in `## Details` (§0-3) |
 | Optional section (`## Unverified Claims`) | Placed after `## Details` and before `## Sources`. Lists unverified claims one per line as `- ... (unverified)`. Never place `(unverified)` claims in `## Summary` or `## Details` (§6) |
-| Citations | Cite source paths or URLs using `> Source: [[filename]]` or `> Source: https://...` |
+| Citations | Every claim must cite its original source path or URL with `> Source: [[filename]]` or `> Source: https://...` |
 | Updated | During Ingest when related facts are added or revised |
 | Active study | Omitted by default (reference track). Only Active Study topics carry `study_stage` and `next_review` (`[[study.base]]`) |
 | Line limit | **300 body lines**. Split into sub-topics if exceeded |
@@ -116,8 +116,12 @@ _wiki/
 |---|---|
 | Filename | `_session-log.md` (single file) |
 | Role | Reverse-chronological log of agent sessions |
-| Structure | Newest entry at top: `- **YYYY-MM-DD** | workspace | summary` |
+| Structure | Newest entry at top. One line per entry with date, workspace, and summary (format below) |
 | Compaction | Move entries older than 30 days into the corresponding monthly Digest and remove from the log |
+
+```markdown
+- **YYYY-MM-DD** | workspace | summary
+```
 
 ### 2-5. Starter Skeletons (Copy-Paste Reference)
 
@@ -126,8 +130,8 @@ _wiki/
 created: "YYYY-MM-DD"
 updated: "YYYY-MM-DD"
 type: topic
-reliability: B
-verified: "YYYY-MM-DD"
+# reliability: A | B | C | D | self | secret
+# verified: "YYYY-MM-DD"
 unverified: 0
 tags:
   - domain/example
@@ -141,10 +145,6 @@ sources:
 ## Summary
 
 - Concise core takeaway.
-
-## My Judgment
-
-- YYYY-MM-DD: Human-authored decision or applicability note.
 
 ## Details
 
@@ -161,6 +161,8 @@ Detailed synthesis...
 
 - [[moc-example]] — Parent domain map
 ```
+
+Uncomment `reliability` and `verified` only after checking the sources (§6). The skeleton has no `## My Judgment` on purpose: add it right after `## Summary` only when the user supplies a dated sentence (§0-3).
 
 ```markdown
 ---
@@ -190,7 +192,7 @@ tags:
 - Summary: (1) save conversational Q&A to `_sources-llm/` first (traceability only, not independent `H`/`X` evidence); (2) set `reliability`, `verified`, `unverified` (§6), and optional `study_stage`; (3) enforce 4 required sections and 300-line cap; (4) sync `moc-*`, `_index.md`, backlinks, and `_session-log.md`, then run `wiki_lint.py --changed`.
 
 **Prohibitions:**
-- Never modify human notes or external clippings in `raw/` (except user-dictated notes or approved moves). Save LLM-generated notes in `_sources-llm/`.
+- Never modify human notes or external clippings in `raw/` (except marked agent zones, user-dictated notes, or approved moves). Save LLM-generated notes in `_sources-llm/`.
 - Never copy raw sources verbatim; synthesize and cross-reference.
 - Never delete contradicting claims; present both sides with sources and set `contested: true`.
 - Never apply factual corrections silently; show the proposed correction first and get confirmation.
@@ -224,6 +226,9 @@ Follow `.agents/skills/wiki-query/SKILL.md`.
 - **Single secondary/personal sources (`reliability: D`)**: Single blog posts, social posts, or opinion essays lacking official docs/papers (`A`), trusted institutions/specialist media (`B`), or cross-checked secondary sources (`C`)
 - **Grade degradation**: Additions that would lower an existing Topic's `reliability` (`A`–`C`) under the weakest-verified-source rule (§6)
 
+**Save priority:**
+- Prefer absorbing into an existing Topic over creating a new one (8:2 absorb-first rule).
+
 **Reliability Gate & Confirmation Format:**
 Determine expected `reliability` (`A`–`D`) and check for grade degradation before proposing (`## My Judgment` entries do not lower the grade).
 - If expected `reliability` is `D` or would degrade an existing Topic, **do not propose saving**.
@@ -242,7 +247,7 @@ If the user picks `1` or `2`, execute `.agents/skills/wiki-lint/SKILL.md` Proced
 ### 3-4. Lint (Wiki Health Checks)
 
 **Cadence:**
-- **Routine non-intrusive nudge & 1-minute recall**: Session-start `--quick` prints a 1-line `[Review Due]` nudge when a topic is due (omitted via `--no-nudge` during `focus_hours` in `_tools/wiki_config.json`). On `"review"`, run `wiki-study`.
+- **Routine non-intrusive nudge & 1-minute recall**: Session-start `--quick` prints a 1-line `[Review Due]` nudge when a topic is due (omitted via `--no-nudge` during `focus_hours` in `_tools/wiki_config.json`). On `"study"`, run `wiki-study`.
 - **Monthly cleanup (`wiki-review`)**: At month-end or on `"monthly review"`, run (1) Digest & >30-day log compaction (Procedure D), (2) `root_leak` & undigested `_sources-llm/` triage (`1/2/3`), (3) `study_tracker.py status` WIP audit.
 - **Quarterly check**: Review `stale` topics (>90 days without update).
 - **Manual trigger:** `"lint"`, `"check wiki"`, `"wiki health"`.
@@ -310,7 +315,7 @@ Bloated pages lose clarity. Keep pages sharp with these limits:
 
 ### 4-3. No-Deletion Principle
 
-- Never delete valid wiki knowledge; compact via **compression + splitting**.
+- Never delete wiki page content; compaction means **compression + splitting**, not deletion.
 - Never remove original `sources` links.
 - This vault manages history and rollback via Git auto-sync and `pre_commit_guard.py` instead of Obsidian Sync. Before editing, `pre-write` saves a per-session backup under `_tools/.backups/` (retained for 7 days).
 
@@ -381,9 +386,9 @@ superseded-by: "[[topic-...]]" # Optional stub pointer after merge
 - `covers`: Optional for Digest covering multiple months (`["YYYY-MM", ...]`).
 - `contested` / `superseded-by`: Searchable flags for side-by-side contradictions (§3-1) and non-destructive merges (§4-3).
 - `verified`: Set only on the date factual statements were actually checked against sources.
-- `reliability`: Factual reliability grade determined by checking prose claims against primary sources:
+- `reliability`: Factual reliability grade determined by checking factual statements in the body against the original text of their cited sources:
   - Source grades: `A` primary (official docs, standards, statutes, peer-reviewed papers), `B` trusted institutions/specialist media, `C` cross-checked secondary sources, `D` single source.
-  - Topic grade equals the weakest verified source supporting its factual claims (`## My Judgment` entries are excluded). Any remaining claim contradicting sources forces `D`. Personal self-model topics use `self` (no external verification). Confidential/internal topics use `secret` (excluded from audits and external sync; treated as `D` when cited by another Topic). News-dependent topics cap at `C`.
+  - Topic grade equals the weakest verified source supporting its factual claims (`## My Judgment` entries are excluded). Any remaining claim contradicting sources forces `D`. Personal self-model topics use `self` (no external verification). Confidential/internal topics use `secret` (excluded from audits and external transmission; treated as `D` when cited by another Topic). News-dependent topics cap at `C`.
   - Isolate unverified claims in `## Unverified Claims` and store the item count in `unverified`. If unverified + contradicted claims reach >=20% of factual claims or affect `## Summary`, rewrite from primary sources (and drop claims still unverifiable above 20%).
   - **No re-citation**: Never cite `## Unverified Claims` as evidence in other Topics or Q&A summaries. A Topic citing a Wiki page (`W`) cannot exceed that page's `reliability`.
   - Store detailed audit reports in `_workspace/audit/` when needed; view grades in `[[reliability.base]]`.
@@ -409,7 +414,7 @@ superseded-by: "[[topic-...]]" # Optional stub pointer after merge
 
 ### 7-2. Tagging
 
-Page types are identified by frontmatter `type` (§6). Any domain tags are optional for Obsidian filtering and should follow a consistent hierarchy (e.g., `domain/...`).
+Page types are identified by frontmatter `type` (§6); page-type tags are optional Obsidian filters and are not linted. Subject tags follow a consistent hierarchy (e.g., `domain/...`).
 
 ### 7-3. CODE Mapping
 
@@ -429,8 +434,8 @@ Use lightweight 1-minute retrieval on demand and monthly cleanup once a month; l
 | When | Who | What |
 |---|---|---|
 | Session start (outside `focus_hours`) | Hook (`--quick`) | Prints 1-line `[Review Due]` nudge if due; `--no-nudge` suppresses `[Todo]` & `[Review Due]` during `focus_hours` |
-| Active 1-minute review (`"review"` / `"study"`) | Human answers, LLM logs | `wiki-study` asks 1 question on top-priority due item (`learning` 1–3 before `mastered`). Stage 3 pass records `## My Judgment` directly and promotes to `mastered` (frees WIP slot) |
-| Monthly cleanup (`"monthly review"`) | Human decides, LLM executes | `wiki-review`: (1) generate missing `digest-YYYY-MM.md` & compact >30d logs, (2) triage `root_leak`, undigested `_sources-llm/`, and `--metrics`, (3) audit `learning` WIP slots (`Keep` / `drop` / `review now`) |
+| Active 1-minute recall (`"study"` / `"recall"`) | Human answers, LLM logs | `wiki-study` asks 1 question on top-priority due item (`learning` 1–3 before `mastered`). Stage 3 pass records `## My Judgment` directly and promotes to `mastered` (frees WIP slot) |
+| Monthly cleanup (`"monthly review"`) | Human decides, LLM executes | `wiki-review`: (1) generate missing `digest-YYYY-MM.md` & compact >30d logs, (2) triage `root_leak`, undigested `_sources-llm/`, and `--metrics`, (3) audit `learning` WIP slots (`Keep` / `drop` / `study now`) |
 
 ### 8-2. Metrics (`python3 -I -B _tools/wiki_lint.py --metrics`)
 

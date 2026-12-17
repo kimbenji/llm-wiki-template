@@ -32,9 +32,9 @@ triggers: ["monthly review", "monthly cleanup", "wiki review"]
 
 - Show current `learning` (`Stage 1`–`3`) topics and WIP count (`5` recommended, `7` max) from `study_tracker.py status`.
 - Ask for a numbered decision on stalled or overdue topics:
-  - `1. Keep` (leave in active study for the next `"review"` session)
+  - `1. Keep` (leave in active study for the next `"study"` session)
   - `2. Return to reference` (`python3 -I -B _tools/study_tracker.py drop <topic>`)
-  - `3. Review 1 question now` (run `wiki-study` immediately)
+  - `3. Study 1 question now` (run `wiki-study` immediately)
 - Mention `[[study.base]]` if the user wants the full view.
 
 ## Wrap-up

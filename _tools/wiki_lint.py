@@ -841,10 +841,10 @@ def render_quick(F, stats, nudge=True):
     due = stats.get("study_due") if nudge else None
     if due:
         if due["stage"] in STUDY_LEARNING:
-            L.append("[Review Due] [[{}]] (Stage {}, due {}) — type 'review' for 1-minute 1-question check".format(
+            L.append("[Review Due] [[{}]] (Stage {}, due {}) — type 'study' for 1-minute 1-question check".format(
                 due["topic"], due["stage"], due["next_review"]))
         else:
-            L.append("[Review Due] [[{}]] (mastered, due {}) — type 'review' for 1-minute 1-question check".format(
+            L.append("[Review Due] [[{}]] (mastered, due {}) — type 'study' for 1-minute 1-question check".format(
                 due["topic"], due["next_review"]))
     t = todo_line(stats["todo"]) if nudge else ""
     if t:

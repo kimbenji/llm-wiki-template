@@ -73,7 +73,7 @@ git push -u origin main
 - **保存判定ゲート（Capture Decision）**: `reliability: C` 以上の再利用可能な知識のみ Wiki への反映を提案し、既存トピックのグレードを下げる追記はブロックします。
 - **間隔反復による定着（`study_stage`）**: 選択式の学習トラック（`1` → `2` → `3` → `mastered` → `archived`）で WIP 上限（推奨5件、最大7件）を保ちつつ、1分1問の想起練習を行います。
 - **書き込み・コミット保護**: `pre-write` は `raw/` とルート直下での `written-by: llm` なしの新規 `.md` 作成を拒否し、編集前バックアップを `_tools/.backups/` に保存します。`pre_commit_guard.py` は API キー、秘密鍵、`reliability: secret`、`blocked_domains` のコミットを遮断します。
-- **言語ポリシーとライセンス**: 指示書と決定論的構造マーカー（`## Summary`、`> Source:`、`(unverified)`、`Correction:`）は英語標準を採用し、エージェントはユーザーの会話言語に合わせて応答します。MIT ライセンス（`LICENSE`）で提供されます。
+- **言語ポリシーとライセンス**: エージェントへの指示書は英語です。新しいノートの構造マーカー（`## Summary`、`> Source:`、`(unverified)`、`Correction:`）は英語で書きます。本文と応答はユーザーの言語で書きます。既存ノートにある韓国語のトピック見出し、出典・未確認マーカー、訂正記録、エージェントセッション見出しはそのまま使えます。MIT ライセンス（`LICENSE`）で提供されます。
 
 ---
 

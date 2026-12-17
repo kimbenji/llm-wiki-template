@@ -73,7 +73,7 @@ Con un remoto configurado, los hooks del agente sincronizan automáticamente:
 - **Puerta de captura (Capture Decision)**: Solo sugiere guardar conocimiento reutilizable con `reliability: C` o superior y bloquea adiciones que degraden la calificación de un tema existente.
 - **Repaso espaciado (`study_stage`)**: Ruta opcional de estudio activo (`1` → `2` → `3` → `mastered` → `archived`) con límite WIP (recomendado 5, máximo 7) y práctica de recuperación de 1 pregunta por minuto.
 - **Guardias de escritura y commit**: `pre-write` impide crear nuevos `.md` en `raw/` o en la raíz sin `written-by: llm` y guarda copias de respaldo en `_tools/.backups/`. `pre_commit_guard.py` bloquea claves API, claves privadas, `reliability: secret` y `blocked_domains`.
-- **Política de idioma y licencia**: Las instrucciones y marcadores estructurales deterministas (`## Summary`, `> Source:`, `(unverified)`, `Correction:`) usan inglés como estándar, mientras que el agente adapta la conversación al idioma del usuario. Licencia MIT (`LICENSE`).
+- **Política de idioma y licencia**: Las instrucciones del agente están en inglés. Las notas nuevas usan marcadores estructurales en inglés (`## Summary`, `> Source:`, `(unverified)`, `Correction:`). El agente escribe el texto y las respuestas en tu idioma. Los encabezados de tema, los marcadores de fuente y de contenido no verificado, las entradas de corrección y los encabezados de sesión del agente que ya estén en coreano pueden mantenerse tal como están. Licencia MIT (`LICENSE`).
 
 ---
 

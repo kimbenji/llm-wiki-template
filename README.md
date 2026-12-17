@@ -87,7 +87,7 @@ Adapt folder names, focus hours, blocked domains, and Git sync behavior without 
 | `human_dirs` | `["raw"]` | Top-level human note folders (can be overridden to PARA folders like `["1. Projects", ...]`) |
 | `clip_prefixes` | `["raw/clippings"]` | Path prefixes classified as external clippings (`X` evidence) |
 | `deny_tops` | `["raw"]` | Folders where `pre-write` blocks new `.md` files without `written-by: llm` |
-| `focus_hours` | `[]` | Hour range `[start, end]` to suppress review/todo nudges (e.g., `[15, 19]`) |
+| `focus_hours` | `[]` | Hour range `[start, end]` to suppress `[Review Due]`/`[Todo]` nudges (e.g., `[15, 19]`) |
 | `blocked_domains` | `[]` | Internal/private domains blocked by `pre_commit_guard.py` |
 | `git_sync` | `enabled: true` | Controls `auto_pull_on_start`, `auto_push_on_stop`, `timeout_sec`, and `allowed_paths` |
 

@@ -73,7 +73,7 @@ git push -u origin main
 - **收录门槛（Capture Decision）**：仅建议沉淀可信度 `C` 及以上的可复用知识，并阻止会拉低现有主题评级的写入。
 - **间隔重复内化（`study_stage`）**：按需启用主动学习轨道（`1` → `2` → `3` → `mastered` → `archived`），控制并行 WIP 上限（建议 5 个，最多 7 个），每次 1 分钟 1 道提取练习题。
 - **写入与提交守卫**：`pre-write` 禁止在 `raw/` 与根目录创建缺少 `written-by: llm` 的新 `.md` 文件，并在编辑前备份至 `_tools/.backups/`；`pre_commit_guard.py` 拦截 API 密钥、私钥、`reliability: secret` 及 `blocked_domains` 提交。
-- **语言策略与许可证**：指令与确定性结构标记（`## Summary`、`> Source:`、`(unverified)`、`Correction:`）统一采用英文标准，Agent 会根据用户对话语言自动适配回复。基于 MIT 许可证（`LICENSE`）开源。
+- **语言策略与许可证**：Agent 指令使用英文。新笔记的结构标记（`## Summary`、`> Source:`、`(unverified)`、`Correction:`）使用英文。正文与回复使用用户的语言。已有笔记中的韩文主题标题、来源与未验证标记、更正记录以及 Agent 会话标题可以原样保留。基于 MIT 许可证（`LICENSE`）开源。
 
 ---
 

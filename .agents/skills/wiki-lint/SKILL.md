@@ -20,7 +20,7 @@ Deterministic tools check `_wiki/` structural invariants without calling any LLM
 
 Use `--today YYYY-MM-DD` to override the reference date for reproducible tests. `--no-nudge` suppresses both `[Todo]` and `[Review Due]` in `--quick` (applied automatically by the hook during `focus_hours` in `_tools/wiki_config.json`).
 
-The `[Todo]` line aggregates actionable items: session log compaction, missing Digests (`YYYY-MM`), ingest queue items, and root-level note leaks. The `[Review Due]` line provides a non-intrusive 1-line nudge when a topic in `study_stage` is due; follow `wiki-study` if the user asks to review.
+The `[Todo]` line lists only the items that apply: `log compaction N item(s)` · `missing Digest YYYY-MM` · `ingest queue N item(s)` · `root leak N note(s)`. The first two are handled by Procedure F; the rest by Procedure E (monthly cleanup). The `[Review Due]` line provides a non-intrusive 1-line nudge when a topic in `study_stage` is due; follow `wiki-study` if the user asks to study.
 
 Active-study queries and transitions are handled by `python3 -I -B _tools/study_tracker.py` (`due`, `status`, `hit`, `enqueue`, `pass`, `fail`, `drop`, `archive`).
 

@@ -215,7 +215,7 @@ class LintTests(fixture.VaultCase):
             "overdue_days": 2,
         })
         quick = fixture.checked_stdout(fixture.run(self.vault, fixture.LINT, ["--quick", "--today", fixture.TODAY.isoformat()]))
-        self.assertIn("[Review Due] [[topic-c]] (Stage 1, due 2026-10-23) — type 'review' for 1-minute 1-question check", quick)
+        self.assertIn("[Review Due] [[topic-c]] (Stage 1, due 2026-10-23) — type 'study' for 1-minute 1-question check", quick)
         self.assertIn("[Todo]", quick)
 
         no_nudge = fixture.checked_stdout(fixture.run(
@@ -227,7 +227,7 @@ class LintTests(fixture.VaultCase):
         self.rewrite_topic("topic-c", extra={})
         quick_mastered = fixture.checked_stdout(fixture.run(
             self.vault, fixture.LINT, ["--quick", "--today", fixture.TODAY.isoformat()]))
-        self.assertIn("[Review Due] [[topic-a]] (mastered, due 2026-10-20) — type 'review' for 1-minute 1-question check", quick_mastered)
+        self.assertIn("[Review Due] [[topic-a]] (mastered, due 2026-10-20) — type 'study' for 1-minute 1-question check", quick_mastered)
 
     def test_26_superseded_stub_is_excluded_from_study_wip_and_due(self):
         self.rewrite_topic("topic-a", extra={
